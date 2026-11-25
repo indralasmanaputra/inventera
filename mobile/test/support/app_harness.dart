@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/router/app_router.dart';
 import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/features/auth/data/demo_auth_repository.dart';
+import 'package:mobile/features/auth/domain/auth_repository.dart';
 import 'package:mobile/features/inventory/data/in_memory_inventory_repository.dart';
 import 'package:mobile/shared/widgets/widgets.dart';
 
@@ -20,12 +22,22 @@ class AppHarness {
 }
 
 /// Memasang aplikasi lengkap (router + repository bersama) di [location].
-Future<AppHarness> pumpApp(WidgetTester tester, String location, {Size size = const Size(412, 915)}) async {
+Future<AppHarness> pumpApp(
+  WidgetTester tester,
+  String location, {
+  Size size = const Size(412, 915),
+  AuthRepository authRepository = const DemoAuthRepository(),
+}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final repo = InMemoryInventoryRepository(clock: testNow);
-  final router = createAppRouter(initialLocation: location, inventoryRepository: repo, clock: testNow);
+  final router = createAppRouter(
+    initialLocation: location,
+    inventoryRepository: repo,
+    authRepository: authRepository,
+    clock: testNow,
+  );
   addTearDown(router.dispose);
   await tester.pumpWidget(MaterialApp.router(theme: AppTheme.light, routerConfig: router));
   await tester.pumpAndSettle();

@@ -6,6 +6,8 @@ import 'package:mobile/features/inventory/presentation/widgets/inventory_item_ca
 import 'package:mobile/features/report/presentation/widgets/inventory_value_card.dart';
 import 'package:mobile/features/report/presentation/widgets/low_stock_report_card.dart';
 import 'package:mobile/features/report/presentation/widgets/movement_total_card.dart';
+import 'package:mobile/features/settings/presentation/widgets/account_status_card.dart';
+import 'package:mobile/features/settings/presentation/widgets/app_info_card.dart';
 import 'package:mobile/shared/widgets/widgets.dart';
 
 import '../support/app_harness.dart';
@@ -44,6 +46,35 @@ void main() {
     expect(value.width, moreOrLessEquals(_phone.width - 32, epsilon: 0.5));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('HP: Pengaturan kartu & tombol Keluar selebar konten', (tester) async {
+    await pumpApp(tester, AppRoutes.settings, size: _phone);
+    final account = tester.getRect(find.byType(AccountStatusCard));
+    final info = tester.getRect(find.byType(AppInfoCard));
+    final signOut = tester.getRect(find.widgetWithText(AppButton, 'Keluar'));
+    expect(account.width, moreOrLessEquals(_phone.width - 32, epsilon: 0.5));
+    expect(info.width, account.width);
+    expect(signOut.width, account.width);
+    expect(info.top, greaterThan(account.bottom));
+    expect(signOut.top, greaterThan(info.bottom));
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final size in [_tablet, _desktop]) {
+    testWidgets('${size.width.toInt()}x${size.height.toInt()}: Pengaturan maks. 640 di tengah', (tester) async {
+      await pumpApp(tester, AppRoutes.settings, size: size);
+      for (final finder in [
+        find.byType(AccountStatusCard),
+        find.byType(AppInfoCard),
+        find.widgetWithText(AppButton, 'Keluar'),
+      ]) {
+        final rect = tester.getRect(finder);
+        expect(rect.width, lessThanOrEqualTo(640));
+        expect(rect.center.dx, moreOrLessEquals(size.width / 2, epsilon: 1));
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   for (final size in [_tablet, _desktop]) {
     testWidgets(

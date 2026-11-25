@@ -18,7 +18,9 @@ Future<bool> showConfirmDialog(
   required String confirmLabel,
   String cancelLabel = 'Batal',
 }) async {
-  final result = await Navigator.of(context).push<bool>(
+  // Navigator utama: dari dalam tab shell, dialog dan latarnya tetap menutupi
+  // bottom navigation (navigator tab hanya mencakup area konten).
+  final result = await Navigator.of(context, rootNavigator: true).push<bool>(
     AppDialogRoute<bool>(
       barrierLabel: cancelLabel,
       builder: (context) => ConfirmDialog(
@@ -111,56 +113,60 @@ class ConfirmDialog extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 330),
-          child: Material(
-            type: MaterialType.transparency,
-            child: Container(
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: AppRadius.lgAll,
-                boxShadow: AppShadows.lg,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: AppSpacing.md,
-                children: [
-                  IconTile.circle(icon: icon, tone: IconTileTone.danger, size: 44, iconSize: AppIconSize.headlineMd),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: AppSpacing.xs,
-                    children: [
-                      Text(title, style: AppTypography.titleLg),
-                      Text(message, style: AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant)),
-                    ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.sm),
-                    child: Row(
-                      spacing: AppSpacing.sm,
+          // Ukuran mengikuti isi; bila layar terlalu pendek (lanskap), isi dapat
+          // digulir sehingga tombol tetap terjangkau tanpa overflow.
+          child: SingleChildScrollView(
+            child: Material(
+              type: MaterialType.transparency,
+              child: Container(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: AppRadius.lgAll,
+                  boxShadow: AppShadows.lg,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.md,
+                  children: [
+                    IconTile.circle(icon: icon, tone: IconTileTone.danger, size: 44, iconSize: AppIconSize.headlineMd),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: AppSpacing.xs,
                       children: [
-                        Expanded(
-                          child: AppButton(
-                            label: cancelLabel,
-                            onPressed: onCancel,
-                            variant: AppButtonVariant.neutral,
-                            size: AppButtonSize.medium,
-                            expand: true,
-                          ),
-                        ),
-                        Expanded(
-                          child: AppButton(
-                            label: confirmLabel,
-                            onPressed: onConfirm,
-                            variant: AppButtonVariant.destructive,
-                            size: AppButtonSize.medium,
-                            expand: true,
-                          ),
-                        ),
+                        Text(title, style: AppTypography.titleLg),
+                        Text(message, style: AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant)),
                       ],
                     ),
-                  ),
-                ],
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.sm),
+                      child: Row(
+                        spacing: AppSpacing.sm,
+                        children: [
+                          Expanded(
+                            child: AppButton(
+                              label: cancelLabel,
+                              onPressed: onCancel,
+                              variant: AppButtonVariant.neutral,
+                              size: AppButtonSize.medium,
+                              expand: true,
+                            ),
+                          ),
+                          Expanded(
+                            child: AppButton(
+                              label: confirmLabel,
+                              onPressed: onConfirm,
+                              variant: AppButtonVariant.destructive,
+                              size: AppButtonSize.medium,
+                              expand: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

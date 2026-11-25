@@ -8,6 +8,7 @@ import 'package:mobile/features/dashboard/presentation/dashboard_page.dart';
 import 'package:mobile/features/inventory/presentation/inventory_page.dart';
 import 'package:mobile/features/inventory/presentation/widgets/inventory_item_card.dart';
 import 'package:mobile/features/report/presentation/report_page.dart';
+import 'package:mobile/features/settings/presentation/settings_page.dart';
 import 'package:mobile/shared/widgets/widgets.dart';
 
 late GoRouter _router;
@@ -55,7 +56,7 @@ void main() {
     expect(find.byType(InlineMessage), findsOneWidget); // hanya penanda demo
   });
 
-  testWidgets('shell: Beranda ↔ Inventaris ↔ Laporan lewat bottom nav, menu lain hanya pemberitahuan', (tester) async {
+  testWidgets('shell: empat tab berpindah lewat bottom nav, Pindai hanya pemberitahuan', (tester) async {
     await _pumpApp(tester, AppRoutes.dashboard);
     expect(find.byType(MainBottomNav), findsOneWidget);
 
@@ -64,21 +65,21 @@ void main() {
     expect(_path, AppRoutes.reports);
     expect(tester.widget<MainBottomNav>(find.byType(MainBottomNav)).currentTab, MainTab.laporan);
 
+    await _tapNav(tester, 'Pengaturan');
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(_path, AppRoutes.settings);
+    expect(tester.widget<MainBottomNav>(find.byType(MainBottomNav)).currentTab, MainTab.pengaturan);
+
     await _tapNav(tester, 'Inventaris');
     expect(find.byType(InventoryPage), findsOneWidget);
     expect(_path, AppRoutes.inventory);
     expect(find.byType(MainBottomNav), findsOneWidget);
 
-    for (final (label, message) in [
-      ('Pengaturan', 'Menu Pengaturan belum tersedia di versi ini.'),
-      ('Pindai', 'Pemindai barcode belum tersedia di versi ini.'),
-    ]) {
-      await tester.tap(_nav(label));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text(message), findsOneWidget);
-      expect(_path, AppRoutes.inventory);
-    }
+    await tester.tap(_nav('Pindai'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Pemindai barcode belum tersedia di versi ini.'), findsOneWidget);
+    expect(_path, AppRoutes.inventory);
     await _drainSnackBar(tester);
 
     await _tapNav(tester, 'Beranda');
@@ -114,14 +115,17 @@ void main() {
     expect(find.byType(InventoryItemCard), findsNWidgets(2));
   });
 
-  testWidgets('tombol kembali dari Laporan → Beranda', (tester) async {
-    await _pumpApp(tester, AppRoutes.dashboard);
-    await _tapNav(tester, 'Laporan');
+  for (final (tab, path) in const [('Laporan', AppRoutes.reports), ('Pengaturan', AppRoutes.settings)]) {
+    testWidgets('tombol kembali dari $tab → Beranda', (tester) async {
+      await _pumpApp(tester, AppRoutes.dashboard);
+      await _tapNav(tester, tab);
+      expect(_path, path);
 
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(_path, AppRoutes.dashboard);
-  });
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(_path, AppRoutes.dashboard);
+    });
+  }
 
   testWidgets('tombol kembali: Inventaris → Beranda → Masuk', (tester) async {
     await _pumpApp(tester, AppRoutes.dashboard);

@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/data/demo_auth_repository.dart';
+import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/dashboard/data/inventory_dashboard_repository.dart';
 import '../../features/dashboard/domain/dashboard_summary.dart';
@@ -12,6 +14,7 @@ import '../../features/inventory/presentation/item_form_page.dart';
 import '../../features/report/data/inventory_report_repository.dart';
 import '../../features/report/domain/report_summary.dart';
 import '../../features/report/presentation/report_page.dart';
+import '../../features/settings/presentation/settings_page.dart';
 import '../../features/shell/presentation/main_shell.dart';
 import '../../features/splash/presentation/splash_page.dart';
 import 'app_routes.dart';
@@ -29,6 +32,7 @@ GoRouter createAppRouter({
   DashboardRepository? dashboardRepository,
   InventoryRepository? inventoryRepository,
   ReportRepository? reportRepository,
+  AuthRepository authRepository = const DemoAuthRepository(),
   DateTime Function() clock = DateTime.now,
 }) {
   final inventoryRepo = inventoryRepository ?? InMemoryInventoryRepository(clock: clock);
@@ -101,6 +105,18 @@ GoRouter createAppRouter({
                 path: AppRoutes.reports,
                 name: 'laporan',
                 builder: (context, state) => ReportPage(repository: reportRepo),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.settings,
+                name: 'pengaturan',
+                // Keluar hanya mengakhiri sesi; repository Inventaris tetap hidup
+                // di router sehingga data tidak hilang.
+                builder: (context, state) =>
+                    SettingsPage(auth: authRepository, onSignedOut: () => context.go(AppRoutes.login)),
               ),
             ],
           ),

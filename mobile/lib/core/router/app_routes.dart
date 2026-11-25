@@ -12,6 +12,9 @@ abstract final class AppRoutes {
   /// Laporan Stok (branch ketiga shell).
   static const String reports = '/laporan';
 
+  /// Pengaturan (branch keempat shell).
+  static const String settings = '/pengaturan';
+
   /// Form tambah barang (tampil di atas shell, tanpa bottom nav).
   static const String inventoryNew = '/inventaris/tambah';
 

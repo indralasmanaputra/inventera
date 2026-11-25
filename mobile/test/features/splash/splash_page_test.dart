@@ -14,7 +14,7 @@ void main() {
     expect(find.byType(InventeraLogo), findsOneWidget);
     expect(find.text('INVENTERA'), findsOneWidget);
     expect(find.text(AppInfo.tagline), findsOneWidget);
-    expect(find.text('v2.4'), findsOneWidget);
+    expect(find.text('v1.0'), findsOneWidget);
     expect(find.text('Memuat data inventaris...'), findsOneWidget);
   });
 

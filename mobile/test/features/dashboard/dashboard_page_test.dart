@@ -99,8 +99,7 @@ void main() {
     await _pumpDashboard(tester);
 
     for (final (tap, message) in [
-      // Fase 7: Laporan kini membuka halamannya sendiri (lihat main_shell_test).
-      (_navLabel('Pengaturan'), 'Menu Pengaturan belum tersedia di versi ini.'),
+      // Laporan (Fase 7) dan Pengaturan (Fase 8) kini membuka halamannya sendiri (lihat main_shell_test).
       (_navLabel('Pindai'), 'Pemindai barcode belum tersedia di versi ini.'),
       // Tahap 6: "Tambah" kini membuka form; "Cek Restok" masih belum tersedia.
       (find.text('Cek Restok'), 'Cek restok belum tersedia di versi ini.'),
