@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/router/app_router.dart';
 import 'package:mobile/features/dashboard/presentation/widgets/kpi_card.dart';
 import 'package:mobile/features/inventory/presentation/widgets/inventory_item_card.dart';
+import 'package:mobile/features/report/presentation/widgets/inventory_value_card.dart';
+import 'package:mobile/features/report/presentation/widgets/low_stock_report_card.dart';
+import 'package:mobile/features/report/presentation/widgets/movement_total_card.dart';
 import 'package:mobile/shared/widgets/widgets.dart';
 
 import '../support/app_harness.dart';
@@ -25,6 +28,45 @@ void main() {
     expect(tester.getTopLeft(kpis.at(0)).dy, tester.getTopLeft(kpis.at(1)).dy);
     expect(tester.getTopLeft(kpis.at(2)).dy, greaterThan(tester.getTopLeft(kpis.at(0)).dy));
   });
+
+  testWidgets('HP: Laporan kartu masuk/keluar berdampingan, grafik di atas stok menipis', (tester) async {
+    await pumpApp(tester, AppRoutes.reports, size: _phone);
+    final totals = find.byType(MovementTotalCard);
+    final a = tester.getRect(totals.at(0));
+    final b = tester.getRect(totals.at(1));
+    expect(a.top, b.top);
+    expect(a.height, b.height); // tinggi disamakan
+    expect(b.left, greaterThan(a.right));
+
+    final value = tester.getRect(find.byType(InventoryValueCard));
+    final lowStock = tester.getRect(find.byType(LowStockReportCard));
+    expect(lowStock.top, greaterThan(value.bottom));
+    expect(value.width, moreOrLessEquals(_phone.width - 32, epsilon: 0.5));
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final size in [_tablet, _desktop]) {
+    testWidgets(
+      '${size.width.toInt()}x${size.height.toInt()}: Laporan maks. 960 di tengah, grafik & stok menipis berdampingan',
+      (tester) async {
+        await pumpApp(tester, AppRoutes.reports, size: size);
+        final value = tester.getRect(find.byType(InventoryValueCard));
+        final lowStock = tester.getRect(find.byType(LowStockReportCard));
+        expect(value.top, lowStock.top);
+        expect(lowStock.left, greaterThan(value.right));
+        expect(lowStock.right - value.left, lessThanOrEqualTo(960));
+        expect((value.left + lowStock.right) / 2, moreOrLessEquals(size.width / 2, epsilon: 1));
+
+        final totals = find.byType(MovementTotalCard);
+        expect(tester.getRect(totals.at(0)).left, value.left);
+        expect(tester.getRect(totals.at(1)).right, lowStock.right);
+
+        await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   for (final size in [_tablet, _desktop]) {
     final name = '${size.width.toInt()}x${size.height.toInt()}';

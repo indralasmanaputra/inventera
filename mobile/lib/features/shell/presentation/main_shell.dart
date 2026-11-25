@@ -5,8 +5,8 @@ import '../../../shared/widgets/widgets.dart';
 
 /// Kerangka halaman utama: konten branch aktif + [MainBottomNav].
 ///
-/// Hanya Beranda dan Inventaris yang punya branch. Pindai, Laporan, dan
-/// Pengaturan belum tersedia, jadi hanya memberi pemberitahuan.
+/// Beranda, Inventaris, dan Laporan punya branch. Pindai dan Pengaturan belum
+/// tersedia, jadi hanya memberi pemberitahuan.
 ///
 /// Tombol kembali: dari tab selain Beranda → ke Beranda; dari Beranda →
 /// [onExit] (keluar dari mode demo ke halaman Masuk).
@@ -17,7 +17,7 @@ class MainShell extends StatelessWidget {
   final VoidCallback onExit;
 
   /// Urutan tab sesuai urutan branch di router.
-  static const List<MainTab> branchTabs = [MainTab.beranda, MainTab.inventaris];
+  static const List<MainTab> branchTabs = [MainTab.beranda, MainTab.inventaris, MainTab.laporan];
 
   void _onTabSelected(BuildContext context, MainTab tab) {
     final index = branchTabs.indexOf(tab);

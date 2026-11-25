@@ -7,6 +7,7 @@ import 'package:mobile/features/auth/presentation/login_page.dart';
 import 'package:mobile/features/dashboard/presentation/dashboard_page.dart';
 import 'package:mobile/features/inventory/presentation/inventory_page.dart';
 import 'package:mobile/features/inventory/presentation/widgets/inventory_item_card.dart';
+import 'package:mobile/features/report/presentation/report_page.dart';
 import 'package:mobile/shared/widgets/widgets.dart';
 
 late GoRouter _router;
@@ -54,9 +55,14 @@ void main() {
     expect(find.byType(InlineMessage), findsOneWidget); // hanya penanda demo
   });
 
-  testWidgets('shell: Beranda ↔ Inventaris lewat bottom nav, menu lain hanya pemberitahuan', (tester) async {
+  testWidgets('shell: Beranda ↔ Inventaris ↔ Laporan lewat bottom nav, menu lain hanya pemberitahuan', (tester) async {
     await _pumpApp(tester, AppRoutes.dashboard);
     expect(find.byType(MainBottomNav), findsOneWidget);
+
+    await _tapNav(tester, 'Laporan');
+    expect(find.byType(ReportPage), findsOneWidget);
+    expect(_path, AppRoutes.reports);
+    expect(tester.widget<MainBottomNav>(find.byType(MainBottomNav)).currentTab, MainTab.laporan);
 
     await _tapNav(tester, 'Inventaris');
     expect(find.byType(InventoryPage), findsOneWidget);
@@ -64,7 +70,6 @@ void main() {
     expect(find.byType(MainBottomNav), findsOneWidget);
 
     for (final (label, message) in [
-      ('Laporan', 'Menu Laporan belum tersedia di versi ini.'),
       ('Pengaturan', 'Menu Pengaturan belum tersedia di versi ini.'),
       ('Pindai', 'Pemindai barcode belum tersedia di versi ini.'),
     ]) {
@@ -107,6 +112,15 @@ void main() {
 
     expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, 'kasir');
     expect(find.byType(InventoryItemCard), findsNWidgets(2));
+  });
+
+  testWidgets('tombol kembali dari Laporan → Beranda', (tester) async {
+    await _pumpApp(tester, AppRoutes.dashboard);
+    await _tapNav(tester, 'Laporan');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(_path, AppRoutes.dashboard);
   });
 
   testWidgets('tombol kembali: Inventaris → Beranda → Masuk', (tester) async {

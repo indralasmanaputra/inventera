@@ -29,6 +29,9 @@ abstract final class AppFormatters {
   /// `DateTime(2026, 11, 24)` → `24 Nov 2026`
   static String date(DateTime value) => '${value.day} ${_months[value.month - 1]} ${value.year}';
 
+  /// `11` → `Nov`
+  static String monthShort(int month) => _months[month - 1];
+
   /// `DateTime(.., 10, 24)` → `10:24 WIB`
   static String timeWib(DateTime value) {
     String two(int n) => n.toString().padLeft(2, '0');

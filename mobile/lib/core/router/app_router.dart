@@ -9,6 +9,9 @@ import '../../features/inventory/domain/inventory_item.dart';
 import '../../features/inventory/presentation/inventory_page.dart';
 import '../../features/inventory/presentation/item_detail_page.dart';
 import '../../features/inventory/presentation/item_form_page.dart';
+import '../../features/report/data/inventory_report_repository.dart';
+import '../../features/report/domain/report_summary.dart';
+import '../../features/report/presentation/report_page.dart';
 import '../../features/shell/presentation/main_shell.dart';
 import '../../features/splash/presentation/splash_page.dart';
 import 'app_routes.dart';
@@ -25,11 +28,14 @@ GoRouter createAppRouter({
   String initialLocation = AppRoutes.splash,
   DashboardRepository? dashboardRepository,
   InventoryRepository? inventoryRepository,
+  ReportRepository? reportRepository,
   DateTime Function() clock = DateTime.now,
 }) {
   final inventoryRepo = inventoryRepository ?? InMemoryInventoryRepository(clock: clock);
   // Beranda dihitung dari repository Inventaris yang sama.
   final dashboardRepo = dashboardRepository ?? InventoryDashboardRepository(inventory: inventoryRepo, clock: clock);
+  // Laporan juga dihitung dari repository Inventaris yang sama.
+  final reportRepo = reportRepository ?? InventoryReportRepository(inventory: inventoryRepo, clock: clock);
 
   return GoRouter(
     initialLocation: initialLocation,
@@ -86,6 +92,15 @@ GoRouter createAppRouter({
                 path: AppRoutes.inventory,
                 name: 'inventaris',
                 builder: (context, state) => InventoryPage(repository: inventoryRepo),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.reports,
+                name: 'laporan',
+                builder: (context, state) => ReportPage(repository: reportRepo),
               ),
             ],
           ),
