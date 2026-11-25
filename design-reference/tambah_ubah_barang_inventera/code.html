@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tambah &amp; Ubah Barang — INVENTERA</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4361EE',
+        'on-primary': '#FFFFFF',
+        'primary-secondary': '#6C8CFF',
+        'primary-container': '#DEE1FF',
+        'on-primary-container': '#00218D',
+        'primary-soft': '#F0EFFF',
+        'background': '#F7F8FC',
+        'on-background': '#172033',
+        'surface': '#FFFFFF',
+        'on-surface': '#172033',
+        'surface-container-low': '#F7F8FC',
+        'surface-container': '#EBF1FF',
+        'surface-container-high': '#D9E3F7',
+        'on-surface-variant': '#555F6F',
+        'text-secondary': '#8A94A6',
+        'outline': '#BDC7DA',
+        'outline-variant': '#D9E3F7',
+        'success': '#16A36A',
+        'on-success': '#282828',
+        'success-container': '#C0FFD7',
+        'on-success-container': '#005232',
+        'warning': '#F4A62A',
+        'on-warning': '#2A1800',
+        'warning-container': '#FFEEDD',
+        'on-warning-container': '#643F00',
+        'danger': '#E5484D',
+        'on-danger': '#181818',
+        'danger-container': '#FFEDEB',
+        'on-danger-container': '#92011A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-background flex flex-col pb-24 relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="px-gutter-lg pt-gutter-xl pb-gutter-md flex items-center justify-between gap-gutter-sm">
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Kembali" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+      </button>
+
+      <h1 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Tambah Barang</h1>
+
+      <span class="w-10 h-10" aria-hidden="true"></span>
+    </header>
+
+    <main class="px-gutter-lg">
+      <form id="item-form" class="flex flex-col gap-gutter-lg" novalidate>
+        <section class="bg-surface rounded-lg p-gutter-lg shadow-sm border border-outline-variant/50 flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Foto Produk</span>
+          <label class="flex flex-col items-center justify-center gap-gutter-sm p-gutter-xl rounded-md border-2 border-dashed border-outline bg-surface-container-low cursor-pointer hover:border-primary transition-colors duration-state-change">
+            <span class="w-12 h-12 rounded-full bg-primary-soft text-primary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">add_a_photo</span>
+            </span>
+            <div class="text-center">
+              <p class="font-label text-label-md text-primary" data-design-text-token="label-md">Unggah Foto Produk</p>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">PNG atau JPG, maks. 5 MB</p>
+            </div>
+            <input type="file" accept="image/*" class="sr-only">
+          </label>
+        </section>
+
+        <section class="bg-surface rounded-lg p-gutter-lg shadow-sm border border-outline-variant/50 flex flex-col gap-gutter-md">
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Nama Barang *</span>
+            <input id="item-name" type="text" placeholder="Contoh: Timbangan Paket Digital 40kg" class="w-full px-gutter-lg py-gutter-md rounded-md bg-surface border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+          </label>
+
+          <div class="grid grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Kode SKU *</span>
+              <input id="item-sku" type="text" value="SKU-TMB-040" class="w-full px-gutter-md py-gutter-md rounded-md bg-surface border border-outline-variant font-mono text-mono-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Barcode</span>
+              <div class="relative flex items-center">
+                <input type="text" value="8997012345612" class="w-full pl-gutter-md pr-9 py-gutter-md rounded-md bg-surface border border-outline-variant font-mono text-mono-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                <button type="button" aria-label="Pindai barcode" class="absolute right-gutter-sm text-primary">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">qr_code_scanner</span>
+                </button>
+              </div>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Kategori</span>
+              <select class="w-full px-gutter-md py-gutter-md rounded-md bg-surface border border-outline-variant text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                <option>Perangkat Kasir</option>
+                <option>Kertas &amp; Label</option>
+                <option>Gudang</option>
+                <option>Kemasan</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Satuan</span>
+              <select class="w-full px-gutter-md py-gutter-md rounded-md bg-surface border border-outline-variant text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                <option>Unit</option>
+                <option>Rol</option>
+                <option>Dus</option>
+                <option>Pcs</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="bg-surface rounded-lg p-gutter-lg shadow-sm border border-outline-variant/50 flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col">
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Stok Awal</span>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Jumlah unit tersedia</span>
+            </div>
+            <div class="inline-flex items-center gap-gutter-sm bg-surface-container-low rounded-md p-gutter-xs border border-outline-variant">
+              <button id="qty-minus" type="button" aria-label="Kurangi stok" class="w-8 h-8 rounded-sm bg-surface text-on-surface inline-flex items-center justify-center shadow-sm">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">remove</span>
+              </button>
+              <input id="qty-input" type="number" value="15" min="0" class="w-12 text-center bg-transparent border-0 font-headline text-title-md text-on-surface tabular-nums focus:ring-0">
+              <button id="qty-plus" type="button" aria-label="Tambah stok" class="w-8 h-8 rounded-sm bg-primary text-on-primary inline-flex items-center justify-center shadow-sm">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Harga Beli (Rp)</span>
+              <input type="number" value="320000" class="w-full px-gutter-md py-gutter-md rounded-md bg-surface border border-outline-variant text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Harga Jual (Rp)</span>
+              <input type="number" value="450000" class="w-full px-gutter-md py-gutter-md rounded-md bg-surface border border-outline-variant text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+            </label>
+          </div>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Deskripsi Barang</span>
+            <textarea rows="3" placeholder="Catatan spesifikasi, lokasi rak, atau pemasok..." class="w-full px-gutter-md py-gutter-md rounded-md bg-surface border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"></textarea>
+          </label>
+        </section>
+
+        <div id="form-feedback" class="hidden items-center gap-gutter-sm p-gutter-md rounded-md" role="status">
+          <span id="feedback-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+          <span id="feedback-text" class="font-body text-body-sm" data-design-text-token="body-sm"></span>
+        </div>
+
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-md bg-primary text-on-primary shadow-sm hover:bg-primary-secondary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">save</span>
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Simpan Barang</span>
+        </button>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    const qtyInput = document.getElementById('qty-input');
+    document.getElementById('qty-minus').addEventListener('click', () => {
+      qtyInput.value = Math.max(0, (parseInt(qtyInput.value || '0', 10) - 1));
+    });
+    document.getElementById('qty-plus').addEventListener('click', () => {
+      qtyInput.value = parseInt(qtyInput.value || '0', 10) + 1;
+    });
+
+    const form = document.getElementById('item-form');
+    const itemName = document.getElementById('item-name');
+    const feedback = document.getElementById('form-feedback');
+    const feedbackIcon = document.getElementById('feedback-icon');
+    const feedbackText = document.getElementById('feedback-text');
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      feedback.classList.remove('hidden', 'bg-danger-container', 'text-on-danger-container', 'bg-success-container', 'text-on-success-container');
+      feedback.classList.add('flex');
+      if (!itemName.value.trim()) {
+        feedback.classList.add('bg-danger-container', 'text-on-danger-container');
+        feedbackIcon.textContent = 'error';
+        feedbackText.textContent = 'Nama barang wajib diisi sebelum menyimpan.';
+      } else {
+        feedback.classList.add('bg-success-container', 'text-on-success-container');
+        feedbackIcon.textContent = 'check_circle';
+        feedbackText.textContent = 'Barang berhasil disimpan ke inventaris!';
+      }
+    });
+  </script>
+
+
+</body></html>

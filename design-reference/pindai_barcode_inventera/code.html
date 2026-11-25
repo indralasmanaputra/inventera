@@ -1,0 +1,188 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pindai Barcode — INVENTERA</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4361EE',
+        'on-primary': '#FFFFFF',
+        'primary-secondary': '#6C8CFF',
+        'primary-container': '#DEE1FF',
+        'on-primary-container': '#00218D',
+        'primary-soft': '#F0EFFF',
+        'background': '#F7F8FC',
+        'on-background': '#172033',
+        'surface': '#FFFFFF',
+        'on-surface': '#172033',
+        'surface-container-low': '#F7F8FC',
+        'surface-container': '#EBF1FF',
+        'surface-container-high': '#D9E3F7',
+        'on-surface-variant': '#555F6F',
+        'text-secondary': '#8A94A6',
+        'outline': '#BDC7DA',
+        'outline-variant': '#D9E3F7',
+        'success': '#16A36A',
+        'on-success': '#282828',
+        'success-container': '#C0FFD7',
+        'on-success-container': '#005232',
+        'warning': '#F4A62A',
+        'on-warning': '#2A1800',
+        'warning-container': '#FFEEDD',
+        'on-warning-container': '#643F00',
+        'danger': '#E5484D',
+        'on-danger': '#181818',
+        'danger-container': '#FFEDEB',
+        'on-danger-container': '#92011A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    @keyframes scanLaser {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(188px); }
+    }
+    .animate-laser { animation: scanLaser 2.4s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-on-background text-surface font-body antialiased">
+  <main class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-on-background flex flex-col justify-between overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-on-background via-on-surface-variant/25 to-on-background"></div>
+
+    <header class="relative z-10 px-gutter-lg pt-gutter-xl pb-gutter-md flex items-center justify-between">
+      <button type="button" aria-label="Tutup Pemindai" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface/20 text-surface hover:bg-surface/30 transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+      </button>
+
+      <h1 class="font-headline text-title-lg text-surface" data-design-text-token="title-lg">Pindai Barcode</h1>
+
+      <button id="flash-btn" type="button" aria-label="Nyalakan Lampu Kilat" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface/20 text-surface hover:bg-surface/30 transition-colors duration-state-change">
+        <span id="flash-icon" class="material-symbols-outlined text-title-lg" aria-hidden="true">flashlight_off</span>
+      </button>
+    </header>
+
+    <section class="relative z-10 flex flex-col items-center justify-center px-gutter-xl gap-gutter-xl my-auto">
+      <div class="relative w-64 h-52 rounded-lg border border-surface/25 bg-on-background/40 flex items-center justify-center overflow-hidden">
+        <span class="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-primary rounded-tl-md"></span>
+        <span class="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-primary rounded-tr-md"></span>
+        <span class="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-primary rounded-bl-md"></span>
+        <span class="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-primary rounded-br-md"></span>
+
+        <div class="absolute top-3 left-3 right-3 h-0.5 bg-primary shadow-md animate-laser"></div>
+
+        <div class="flex flex-col items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-display-lg text-surface" aria-hidden="true">barcode_scanner</span>
+          <span class="font-mono text-mono-sm text-surface" data-design-text-token="mono-sm">8991234567890</span>
+        </div>
+      </div>
+
+      <p class="font-body text-body-md text-surface text-center max-w-[260px] text-pretty" data-design-text-token="body-md">
+        Arahkan kamera ke barcode atau kode QR produk agar terbaca otomatis.
+      </p>
+    </section>
+
+    <section class="relative z-10 bg-surface text-on-surface rounded-t-xl p-gutter-xl flex flex-col gap-gutter-md shadow-lg">
+      <div class="w-10 h-1 rounded-full bg-outline-variant mx-auto mb-gutter-xs"></div>
+
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="w-9 h-9 rounded-md bg-primary-soft text-primary inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">keyboard</span>
+          </span>
+          <div>
+            <h2 class="font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">Input Kode Manual</h2>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Jika barcode rusak atau sulit dipindai</p>
+          </div>
+        </div>
+      </div>
+
+      <form id="manual-barcode-form" class="flex items-center gap-gutter-sm">
+        <input id="manual-code" type="text" placeholder="Masukkan nomor barcode / SKU..." class="flex-1 px-gutter-md py-gutter-md rounded-md bg-surface-container-low border border-outline-variant font-mono text-mono-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="px-gutter-lg py-gutter-md rounded-md bg-primary text-on-primary font-label text-label-md shrink-0">
+          <span data-design-text-token="label-md">Cari</span>
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const flashBtn = document.getElementById('flash-btn');
+    const flashIcon = document.getElementById('flash-icon');
+    let flashOn = false;
+    flashBtn.addEventListener('click', () => {
+      flashOn = !flashOn;
+      flashIcon.textContent = flashOn ? 'flashlight_on' : 'flashlight_off';
+      flashBtn.classList.toggle('bg-primary', flashOn);
+      flashBtn.classList.toggle('bg-surface/20', !flashOn);
+    });
+  </script>
+
+
+</body></html>

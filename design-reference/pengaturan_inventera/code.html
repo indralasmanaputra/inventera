@@ -1,0 +1,258 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pengaturan — INVENTERA</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4361EE',
+        'on-primary': '#FFFFFF',
+        'primary-secondary': '#6C8CFF',
+        'primary-container': '#DEE1FF',
+        'on-primary-container': '#00218D',
+        'primary-soft': '#F0EFFF',
+        'background': '#F7F8FC',
+        'on-background': '#172033',
+        'surface': '#FFFFFF',
+        'on-surface': '#172033',
+        'surface-container-low': '#F7F8FC',
+        'surface-container': '#EBF1FF',
+        'surface-container-high': '#D9E3F7',
+        'on-surface-variant': '#555F6F',
+        'text-secondary': '#8A94A6',
+        'outline': '#BDC7DA',
+        'outline-variant': '#D9E3F7',
+        'success': '#16A36A',
+        'on-success': '#282828',
+        'success-container': '#C0FFD7',
+        'on-success-container': '#005232',
+        'warning': '#F4A62A',
+        'on-warning': '#2A1800',
+        'warning-container': '#FFEEDD',
+        'on-warning-container': '#643F00',
+        'danger': '#E5484D',
+        'on-danger': '#181818',
+        'danger-container': '#FFEDEB',
+        'on-danger-container': '#92011A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-background flex flex-col pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="px-gutter-lg pt-gutter-xl pb-gutter-md">
+      <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Pengaturan</h1>
+    </header>
+
+    <main class="px-gutter-lg flex flex-col gap-gutter-lg">
+      <section class="bg-surface rounded-lg p-gutter-lg shadow-sm border border-outline-variant/50 flex items-center gap-gutter-md">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCYn7C3130vC5KF6_rIE0gKKRJaoPApu9g72aJdb3JuFaRp-lsBbWbMZ_EfhXUnpClExvcdozteA22oORQ4ilZzSvWRRjwChaUVRe2-JwDPwKz9gNBB6U1DJU0NI6rsNKgME0Bvw_sbNnzBNiAfTycMD6QTUNH8gCNVB2Oul10MuL9daI6hk45PbwSLLESuMGpaTG0WZflMj_aOY9vL-puad6Wl86lSby3GMEuU5kyyODDhv4o" alt="Foto profil Budi Santoso" class="w-14 h-14 rounded-full object-cover border-2 border-primary-soft shrink-0">
+        <div class="flex-1 min-w-0">
+          <h2 class="font-headline text-title-md text-on-surface truncate" data-design-text-token="title-md">Budi Santoso</h2>
+          <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">budi.santoso@inventera.id</p>
+          <span class="inline-block mt-gutter-xs px-gutter-sm py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">Manajer Gudang</span>
+        </div>
+        <button type="button" aria-label="Ubah Profil" class="w-9 h-9 rounded-full bg-surface-container-low text-on-surface inline-flex items-center justify-center">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit</span>
+        </button>
+      </section>
+
+      <section class="flex flex-col gap-gutter-xs">
+        <h3 class="font-label text-label-md text-on-surface-variant px-gutter-xs" data-design-text-token="label-md">Akun &amp; Gudang</h3>
+        <div class="bg-surface rounded-lg border border-outline-variant/50 shadow-sm divide-y divide-outline-variant/60">
+          <a href="#profil-akun" class="p-gutter-md flex items-center justify-between gap-gutter-md hover:bg-surface-container-low/50">
+            <div class="flex items-center gap-gutter-md">
+              <span class="w-9 h-9 rounded-md bg-primary-soft text-primary inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
+              </span>
+              <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Informasi Akun</span>
+            </div>
+            <span class="material-symbols-outlined text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+
+          <a href="#keamanan" class="p-gutter-md flex items-center justify-between gap-gutter-md hover:bg-surface-container-low/50">
+            <div class="flex items-center gap-gutter-md">
+              <span class="w-9 h-9 rounded-md bg-primary-soft text-primary inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">shield</span>
+              </span>
+              <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Keamanan &amp; Kata Sandi</span>
+            </div>
+            <span class="material-symbols-outlined text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+
+          <a href="#lokasi-gudang" class="p-gutter-md flex items-center justify-between gap-gutter-md hover:bg-surface-container-low/50">
+            <div class="flex items-center gap-gutter-md">
+              <span class="w-9 h-9 rounded-md bg-primary-soft text-primary inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">warehouse</span>
+              </span>
+              <div class="flex flex-col">
+                <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Gudang Aktif</span>
+                <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Gudang Pusat Jakarta</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="flex flex-col gap-gutter-xs">
+        <h3 class="font-label text-label-md text-on-surface-variant px-gutter-xs" data-design-text-token="label-md">Preferensi</h3>
+        <div class="bg-surface rounded-lg border border-outline-variant/50 shadow-sm divide-y divide-outline-variant/60">
+          <label class="p-gutter-md flex items-center justify-between gap-gutter-md cursor-pointer">
+            <div class="flex items-center gap-gutter-md">
+              <span class="w-9 h-9 rounded-md bg-warning-container text-on-warning-container inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications_active</span>
+              </span>
+              <div class="flex flex-col">
+                <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Notifikasi Stok Menipis</span>
+                <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Peringatan otomatis di bawah batas</span>
+              </div>
+            </div>
+            <input type="checkbox" checked class="w-5 h-5 rounded border-outline text-primary focus:ring-primary">
+          </label>
+
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <span class="w-9 h-9 rounded-md bg-surface-container text-primary inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">palette</span>
+              </span>
+              <div class="flex flex-col">
+                <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Tampilan</span>
+                <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Mode Terang</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-surface rounded-lg p-gutter-md border border-outline-variant/50 shadow-sm flex items-center justify-between">
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-9 h-9 rounded-md bg-primary flex items-center justify-center">
+            <svg width="20" height="20" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M24 4L42 14V34L24 44L6 34V14L24 4Z" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"></path>
+              <path d="M24 4L42 14L24 24L6 14L24 4Z" fill="#FFFFFF" fill-opacity="0.9"></path>
+              <path d="M24 24V44" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div>
+            <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">INVENTERA Mobile</p>
+            <p class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">Versi 2.4.0 (Build 2026)</p>
+          </div>
+        </div>
+        <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">Terbaru</span>
+      </section>
+
+      <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-md bg-danger-container text-on-danger-container font-label text-label-lg hover:bg-danger hover:text-surface transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+        <span data-design-text-token="label-lg">Keluar Akun</span>
+      </button>
+    </main>
+
+    <nav aria-label="Navigasi Utama" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-surface border-t border-outline-variant/70 px-gutter-sm py-gutter-sm z-30">
+      <ul class="grid grid-cols-5 items-center">
+        <li>
+          <a href="#beranda" class="flex flex-col items-center gap-gutter-xs text-on-surface-variant hover:text-on-surface">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">home</span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">Beranda</span>
+          </a>
+        </li>
+        <li>
+          <a href="#inventaris" class="flex flex-col items-center gap-gutter-xs text-on-surface-variant hover:text-on-surface">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">inventory_2</span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">Inventaris</span>
+          </a>
+        </li>
+        <li class="flex justify-center">
+          <a href="#pindai" aria-label="Pindai Barcode" class="flex flex-col items-center -mt-5">
+            <span class="w-12 h-12 rounded-full bg-primary text-on-primary shadow-md ring-4 ring-surface inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">qr_code_scanner</span>
+            </span>
+            <span class="font-label text-label-sm text-primary mt-1" data-design-text-token="label-sm">Pindai</span>
+          </a>
+        </li>
+        <li>
+          <a href="#laporan" class="flex flex-col items-center gap-gutter-xs text-on-surface-variant hover:text-on-surface">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">bar_chart</span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">Laporan</span>
+          </a>
+        </li>
+        <li>
+          <a href="#pengaturan" aria-current="page" class="flex flex-col items-center gap-gutter-xs text-primary">
+            <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">settings</span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">Pengaturan</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+
+</body></html>

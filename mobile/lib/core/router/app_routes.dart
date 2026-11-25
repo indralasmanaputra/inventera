@@ -1,0 +1,20 @@
+/// Path route aplikasi.
+abstract final class AppRoutes {
+  static const String splash = '/';
+  static const String login = '/masuk';
+
+  /// Beranda — saat ini hanya terbuka lewat mode demo (belum ada autentikasi).
+  static const String dashboard = '/beranda';
+
+  /// Daftar Inventaris (branch kedua shell).
+  static const String inventory = '/inventaris';
+
+  /// Form tambah barang (tampil di atas shell, tanpa bottom nav).
+  static const String inventoryNew = '/inventaris/tambah';
+
+  /// Detail barang (tampil di atas shell, tanpa bottom nav).
+  static String itemDetail(String id) => '/inventaris/$id';
+
+  /// Form ubah barang.
+  static String itemEdit(String id) => '/inventaris/$id/ubah';
+}
