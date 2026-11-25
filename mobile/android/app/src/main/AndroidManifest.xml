@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Pindai barcode (mobile_scanner). Izin diminta saat pemindai dibuka. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Kamera opsional: perangkat tanpa kamera tetap dapat memasang aplikasi
+         dan memakai input kode manual. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <application
         android:label="Inventera"
         android:name="${applicationName}"
