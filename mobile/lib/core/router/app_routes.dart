@@ -15,6 +15,9 @@ abstract final class AppRoutes {
   /// Pengaturan (branch keempat shell).
   static const String settings = '/pengaturan';
 
+  /// Pindai Barcode (layar penuh, tanpa bottom nav).
+  static const String scan = '/pindai';
+
   /// Form tambah barang (tampil di atas shell, tanpa bottom nav).
   static const String inventoryNew = '/inventaris/tambah';
 

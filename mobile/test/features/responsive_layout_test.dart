@@ -8,11 +8,13 @@ import 'package:mobile/features/inventory/presentation/widgets/inventory_item_ca
 import 'package:mobile/features/report/presentation/widgets/inventory_value_card.dart';
 import 'package:mobile/features/report/presentation/widgets/low_stock_report_card.dart';
 import 'package:mobile/features/report/presentation/widgets/movement_total_card.dart';
+import 'package:mobile/features/scan/presentation/widgets/scan_viewfinder.dart';
 import 'package:mobile/features/settings/presentation/widgets/account_status_card.dart';
 import 'package:mobile/features/settings/presentation/widgets/app_info_card.dart';
 import 'package:mobile/shared/widgets/widgets.dart';
 
 import '../support/app_harness.dart';
+import '../support/fake_scan_camera.dart';
 
 const _phone = Size(390, 844);
 const _tablet = Size(820, 1180);
@@ -21,6 +23,50 @@ const _desktop = Size(1440, 900);
 Finder _nav(String label) => find.descendant(of: find.byType(MainBottomNav), matching: find.text(label));
 
 void main() {
+  /// Pemindai dengan kamera palsu; laser dihentikan agar pumpAndSettle selesai.
+  Future<void> pumpScanner(WidgetTester tester, Size size) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpApp(tester, AppRoutes.scan, size: size, scanCameraFactory: FakeScanCamera.new);
+  }
+
+  for (final size in const [Size(320, 568), _phone]) {
+    testWidgets('${size.width.toInt()}x${size.height.toInt()}: pemindai panel selebar layar, kotak bidik di tengah', (
+      tester,
+    ) async {
+      await pumpScanner(tester, size);
+      final panel = tester.getRect(find.byKey(const Key('scan-bottom-panel')));
+      expect(panel.width, size.width);
+      expect(panel.bottom, size.height); // panel utuh, menempel di bawah tanpa perlu digulir
+      final finder = tester.getRect(find.byType(ScanViewfinder));
+      // Ukuran penuh bila cukup ruang; di layar kecil diperkecil dengan proporsi sama.
+      expect(finder.width, lessThanOrEqualTo(ScanViewfinder.size.width));
+      expect(finder.width / finder.height, moreOrLessEquals(256 / 208, epsilon: 0.01));
+      if (size == _phone) expect(finder.size, ScanViewfinder.size);
+      expect(finder.center.dx, moreOrLessEquals(size.width / 2, epsilon: 0.5));
+      expect(finder.top, greaterThan(0));
+      expect(finder.bottom, lessThan(panel.top)); // tidak tertutup panel
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final size in [_tablet, _desktop]) {
+    testWidgets('${size.width.toInt()}x${size.height.toInt()}: pemindai panel maks. 640 di tengah', (tester) async {
+      await pumpScanner(tester, size);
+      final panel = tester.getRect(find.byKey(const Key('scan-bottom-panel')));
+      expect(panel.width, lessThanOrEqualTo(640));
+      expect(panel.center.dx, moreOrLessEquals(size.width / 2, epsilon: 0.5));
+      expect(panel.bottom, size.height);
+      final finder = tester.getRect(find.byType(ScanViewfinder));
+      expect(finder.size, ScanViewfinder.size);
+      expect(finder.center.dx, moreOrLessEquals(size.width / 2, epsilon: 0.5));
+      // Header selebar panel: tombol Tutup sejajar tepi kiri isi, bukan tepi layar.
+      final close = tester.getRect(find.bySemanticsLabel('Tutup Pemindai'));
+      expect(close.left, greaterThanOrEqualTo(panel.left));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('HP: Inventaris 1 kolom, KPI 2×2', (tester) async {
     await pumpApp(tester, AppRoutes.inventory, size: _phone);
     final cards = find.byType(InventoryItemCard);

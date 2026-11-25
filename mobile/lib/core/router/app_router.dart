@@ -14,6 +14,9 @@ import '../../features/inventory/presentation/item_form_page.dart';
 import '../../features/report/data/inventory_report_repository.dart';
 import '../../features/report/domain/report_summary.dart';
 import '../../features/report/presentation/report_page.dart';
+import '../../features/scan/data/mobile_scanner_camera.dart';
+import '../../features/scan/data/scan_camera.dart';
+import '../../features/scan/presentation/scan_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/shell/presentation/main_shell.dart';
 import '../../features/splash/presentation/splash_page.dart';
@@ -33,6 +36,7 @@ GoRouter createAppRouter({
   InventoryRepository? inventoryRepository,
   ReportRepository? reportRepository,
   AuthRepository authRepository = const DemoAuthRepository(),
+  ScanCameraFactory scanCameraFactory = MobileScannerCamera.new,
   DateTime Function() clock = DateTime.now,
 }) {
   final inventoryRepo = inventoryRepository ?? InMemoryInventoryRepository(clock: clock);
@@ -76,6 +80,12 @@ GoRouter createAppRouter({
         path: '${AppRoutes.inventory}/:id',
         name: 'detail-barang',
         builder: (context, state) => ItemDetailPage(repository: inventoryRepo, itemId: state.pathParameters['id']!),
+      ),
+      // Pemindai layar penuh tanpa bottom nav; kamera dibuat per kunjungan.
+      GoRoute(
+        path: AppRoutes.scan,
+        name: 'pindai',
+        builder: (context, state) => ScanPage(cameraFactory: scanCameraFactory),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

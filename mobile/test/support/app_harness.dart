@@ -6,6 +6,8 @@ import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/auth/data/demo_auth_repository.dart';
 import 'package:mobile/features/auth/domain/auth_repository.dart';
 import 'package:mobile/features/inventory/data/in_memory_inventory_repository.dart';
+import 'package:mobile/features/scan/data/mobile_scanner_camera.dart';
+import 'package:mobile/features/scan/data/scan_camera.dart';
 import 'package:mobile/shared/widgets/widgets.dart';
 
 /// Selasa, 24 Nov 2026 pukul 09.00 — jam tetap untuk data demo.
@@ -27,6 +29,7 @@ Future<AppHarness> pumpApp(
   String location, {
   Size size = const Size(412, 915),
   AuthRepository authRepository = const DemoAuthRepository(),
+  ScanCameraFactory? scanCameraFactory,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -36,6 +39,8 @@ Future<AppHarness> pumpApp(
     initialLocation: location,
     inventoryRepository: repo,
     authRepository: authRepository,
+    // Kamera asli tidak tersedia di `flutter test`; pengujian pemindai memakai kamera palsu.
+    scanCameraFactory: scanCameraFactory ?? MobileScannerCamera.new,
     clock: testNow,
   );
   addTearDown(router.dispose);
