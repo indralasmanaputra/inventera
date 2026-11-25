@@ -45,7 +45,11 @@ Future<AppHarness> pumpApp(
 }
 
 /// Mengetuk widget setelah digulir ke dalam layar.
+///
+/// Frame/animasi tertunda diselesaikan dulu (mis. gulir otomatis ke kursor
+/// field yang baru diisi), agar tidak menggeser layar lagi setelah ensureVisible.
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  await tester.pumpAndSettle();
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
