@@ -8,15 +8,17 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../domain/inventory_filter.dart';
 import '../domain/inventory_item.dart';
+import 'widgets/inventory_filter_sheet.dart';
 import 'widgets/inventory_item_card.dart';
 
 /// Daftar Inventaris — diterjemahkan dari
 /// `design-reference/daftar_inventaris_inventera/code.html`.
 ///
-/// Pencarian (nama/SKU/kategori) dan filter kategori bekerja bersamaan dan
+/// Pencarian (nama/SKU/barcode/kategori, per kata), filter kategori, serta
+/// status stok & urutan dari panel filter (`tune`) bekerja bersamaan dan
 /// langsung, tanpa mengubah data sumber. Kartu membuka Detail, FAB membuka
 /// form Tambah. Daftar dimuat ulang otomatis saat repository berubah, dengan
-/// pencarian dan filter tetap dipertahankan.
+/// semua kriteria tetap dipertahankan.
 class InventoryPage extends StatefulWidget {
   const InventoryPage({super.key, required this.repository});
 
@@ -34,10 +36,9 @@ class _InventoryPageState extends State<InventoryPage> {
   List<InventoryItem>? _items;
   Object? _error;
   bool _loading = true;
-  String _query = '';
 
-  /// `null` = Semua.
-  String? _category;
+  /// Pencarian, kategori (`null` = Semua), status stok, dan urutan.
+  InventoryQuery _filter = const InventoryQuery();
 
   @override
   void initState() {
@@ -70,7 +71,10 @@ class _InventoryPageState extends State<InventoryPage> {
         _items = items;
         _loading = false;
         // Kategori terpilih mungkin sudah tidak ada setelah dimuat ulang.
-        if (_category != null && !InventoryFilter.categoriesOf(items).contains(_category)) _category = null;
+        final category = _filter.category;
+        if (category != null && !InventoryFilter.categoriesOf(items).contains(category)) {
+          _filter = _filter.copyWith(category: null);
+        }
       });
     } catch (e) {
       if (!mounted) return;
@@ -81,20 +85,37 @@ class _InventoryPageState extends State<InventoryPage> {
     }
   }
 
+  /// Mengosongkan semua kriteria: pencarian, kategori, status, dan urutan.
   void _resetFilters() {
     _searchController.clear();
-    setState(() {
-      _query = '';
-      _category = null;
-    });
+    setState(() => _filter = const InventoryQuery());
+  }
+
+  Future<void> _openFilterSheet() async {
+    final items = _items ?? const <InventoryItem>[];
+    final current = _filter;
+    final result = await showInventoryFilterSheet(
+      context,
+      stock: current.stock,
+      sort: current.sort,
+      // Pratinjau memakai pencarian & kategori yang sedang aktif.
+      countFor: (stock) =>
+          InventoryFilter.apply(items, query: current.text, category: current.category, stock: stock).length,
+    );
+    if (result == null || !mounted) return;
+    if (result.resetAll) {
+      _resetFilters();
+    } else {
+      setState(() => _filter = _filter.copyWith(stock: result.stock, sort: result.sort));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final items = _items ?? const <InventoryItem>[];
     final categories = InventoryFilter.categoriesOf(items);
-    final results = InventoryFilter.apply(items, query: _query, category: _category);
-    final filtering = _query.trim().isNotEmpty || _category != null;
+    final results = InventoryFilter.applyQuery(items, _filter);
+    final filtering = _filter.narrowsResults;
 
     // Dengan bottom nav di shell, padding bawah MediaQuery = tinggi bottom nav.
     final navHeight = MediaQuery.paddingOf(context).bottom;
@@ -139,14 +160,16 @@ class _InventoryPageState extends State<InventoryPage> {
                           ),
                         AppSearchBar(
                           controller: _searchController,
-                          onChanged: (v) => setState(() => _query = v),
-                          onCleared: () => setState(() => _query = ''),
-                          onFilterPressed: () => showFeatureUnavailable(context, 'Filter lanjutan'),
+                          onChanged: (v) => setState(() => _filter = _filter.copyWith(text: v)),
+                          onCleared: () => setState(() => _filter = _filter.copyWith(text: '')),
+                          onFilterPressed: _openFilterSheet,
+                          filterActive: _filter.hasAdvancedFilters,
                         ),
                         FilterChipRow(
                           labels: [_allLabel, ...categories],
-                          selectedIndex: _category == null ? 0 : categories.indexOf(_category!) + 1,
-                          onSelected: (i) => setState(() => _category = i == 0 ? null : categories[i - 1]),
+                          selectedIndex: _filter.category == null ? 0 : categories.indexOf(_filter.category!) + 1,
+                          onSelected: (i) =>
+                              setState(() => _filter = _filter.copyWith(category: i == 0 ? null : categories[i - 1])),
                         ),
                         if (filtering && !_loading && _error == null && results.isNotEmpty)
                           Text(

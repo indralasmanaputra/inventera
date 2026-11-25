@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/router/app_router.dart';
 import 'package:mobile/features/dashboard/presentation/widgets/kpi_card.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:mobile/features/inventory/presentation/widgets/inventory_filter_sheet.dart';
 import 'package:mobile/features/inventory/presentation/widgets/inventory_item_card.dart';
 import 'package:mobile/features/report/presentation/widgets/inventory_value_card.dart';
 import 'package:mobile/features/report/presentation/widgets/low_stock_report_card.dart';
@@ -59,6 +61,54 @@ void main() {
     expect(signOut.top, greaterThan(info.bottom));
     expect(tester.takeException(), isNull);
   });
+
+  /// Membuka panel filter Inventaris, memilih Perlu Restok, lalu menerapkannya.
+  Future<Rect> openAndApplyFilter(WidgetTester tester) async {
+    await tapVisible(tester, find.byIcon(Symbols.tune));
+    final sheet = tester.getRect(find.byType(InventoryFilterSheet));
+    await tapVisible(
+      tester,
+      find.descendant(
+        of: find.byType(InventoryFilterSheet),
+        matching: find.widgetWithText(AppFilterChip, 'Perlu Restok'),
+      ),
+    );
+    await tapVisible(tester, find.widgetWithText(AppButton, 'Terapkan'));
+    return sheet;
+  }
+
+  for (final size in const [Size(320, 568), _phone]) {
+    testWidgets(
+      '${size.width.toInt()}x${size.height.toInt()}: panel filter selebar layar, daftar tersaring tanpa overflow',
+      (tester) async {
+        await pumpApp(tester, AppRoutes.inventory, size: size);
+        final sheet = await openAndApplyFilter(tester);
+        expect(sheet.width, size.width);
+        expect(find.byKey(const Key('search-filter-active')), findsOneWidget);
+        expect(find.text('Menampilkan 5 dari 10 barang'), findsOneWidget);
+
+        await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  for (final size in [_tablet, _desktop]) {
+    testWidgets('${size.width.toInt()}x${size.height.toInt()}: panel filter maks. 640 di tengah, hasil tetap 2 kolom', (
+      tester,
+    ) async {
+      await pumpApp(tester, AppRoutes.inventory, size: size);
+      final sheet = await openAndApplyFilter(tester);
+      expect(sheet.width, lessThanOrEqualTo(640));
+      expect(sheet.center.dx, moreOrLessEquals(size.width / 2, epsilon: 1));
+
+      final cards = find.byType(InventoryItemCard);
+      expect(cards, findsNWidgets(5));
+      expect(tester.getRect(cards.at(0)).top, tester.getRect(cards.at(1)).top); // berdampingan
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   for (final size in [_tablet, _desktop]) {
     testWidgets('${size.width.toInt()}x${size.height.toInt()}: Pengaturan maks. 640 di tengah', (tester) async {

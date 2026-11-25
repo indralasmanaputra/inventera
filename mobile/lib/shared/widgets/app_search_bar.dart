@@ -4,6 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/theme/theme.dart';
 import 'app_icon.dart';
 import 'app_text_field.dart';
+import 'badge.dart';
 
 /// Kolom pencarian (`searchbar-standard`) di halaman Inventaris.
 ///
@@ -19,6 +20,7 @@ class AppSearchBar extends StatelessWidget {
     this.onSubmitted,
     this.onFilterPressed,
     this.onCleared,
+    this.filterActive = false,
   });
 
   final TextEditingController? controller;
@@ -32,6 +34,10 @@ class AppSearchBar extends StatelessWidget {
   /// Tombol × hanya tampil bila [controller] diisi dan teksnya tidak kosong,
   /// seperti tombol hapus bawaan `<input type="search">` di referensi.
   final VoidCallback? onCleared;
+
+  /// Menampilkan titik [BadgeDot] di ikon filter saat ada filter lanjutan aktif
+  /// (status/urutan) yang tidak terlihat langsung di halaman.
+  final bool filterActive;
 
   @override
   Widget build(BuildContext context) {
@@ -86,17 +92,25 @@ class AppSearchBar extends StatelessWidget {
           Semantics(
             button: true,
             label: 'Filter lanjutan',
+            value: filterActive ? 'aktif' : null,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onFilterPressed,
-              child: const Padding(
-                padding: EdgeInsets.only(
+              child: Padding(
+                padding: const EdgeInsets.only(
                   left: AppSpacing.xs,
                   right: AppSpacing.md,
                   top: AppSpacing.md,
                   bottom: AppSpacing.md,
                 ),
-                child: AppIcon(Symbols.tune, size: AppIconSize.titleMd, color: AppColors.primary),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const AppIcon(Symbols.tune, size: AppIconSize.titleMd, color: AppColors.primary),
+                    if (filterActive)
+                      const Positioned(top: -4, right: -5, child: BadgeDot(key: Key('search-filter-active'))),
+                  ],
+                ),
               ),
             ),
           ),
