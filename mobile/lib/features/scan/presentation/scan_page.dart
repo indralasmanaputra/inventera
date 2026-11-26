@@ -33,7 +33,7 @@ class ScanPage extends StatefulWidget {
   State<ScanPage> createState() => _ScanPageState();
 }
 
-class _ScanPageState extends State<ScanPage> {
+class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
   /// Ruang minimum untuk tata letak tetap (potret); di bawahnya isi digulir.
   static const double _fixedLayoutMinHeight = 520;
 
@@ -43,21 +43,60 @@ class _ScanPageState extends State<ScanPage> {
   late final StreamSubscription<String> _codeSubscription;
   ScannedCode? _result;
 
+  /// `true` bila kamera dihentikan (atau start-nya ditunda) oleh halaman ini
+  /// karena aplikasi ke latar belakang; kamera dimulai lagi saat `resumed`.
+  bool _stoppedForBackground = false;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _codeSubscription = _camera.codes.listen(_onCameraCode);
     // Pratinjau harus sudah terpasang sebelum kamera dimulai.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_camera.start());
+      if (!mounted) return;
+      // Frame paksa (mis. saat peluncuran) bisa terjadi ketika aplikasi di latar
+      // belakang: tunda start sampai `resumed`. `null` (belum ada pesan
+      // lifecycle) dianggap di latar depan.
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) {
+        _stoppedForBackground = true;
+        return;
+      }
+      unawaited(_camera.start());
     });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     unawaited(_codeSubscription.cancel());
     _camera.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+        // Hanya kamera yang sedang dibuka/berjalan; hasil pindai & status error
+        // dibiarkan. `hidden` lalu `paused` hanya menghentikan sekali.
+        if (_stoppedForBackground || _result != null) return;
+        final status = _camera.status;
+        if (status == ScanCameraStatus.running || status == ScanCameraStatus.starting) {
+          _stoppedForBackground = true;
+          unawaited(_camera.stop());
+        }
+      case AppLifecycleState.resumed:
+        if (!_stoppedForBackground) return;
+        _stoppedForBackground = false;
+        if (mounted && _result == null) unawaited(_camera.start());
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.detached:
+        // `inactive` juga dipicu dialog izin kamera: jangan hentikan kamera.
+        break;
+    }
   }
 
   void _onCameraCode(String raw) {

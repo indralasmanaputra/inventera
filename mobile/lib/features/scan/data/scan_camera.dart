@@ -42,9 +42,20 @@ abstract class ScanCamera extends ChangeNotifier {
 
   /// Membuka kamera; meminta izin bila belum diberikan. Tidak melempar error —
   /// hasilnya tercermin di [status].
+  ///
+  /// Permintaan [start] dan [stop] diproses berurutan, dan kamera disamakan
+  /// dengan permintaan terbaru. Future suatu pemanggilan dapat selesai ketika
+  /// kamera sudah mengikuti permintaan yang lebih baru: bila [stop] dipanggil
+  /// sebelum kamera terbuka, Future ini selesai dengan kamera berhenti.
+  ///
+  /// Kegagalan tidak dicoba ulang otomatis kecuali ada permintaan baru selama
+  /// percobaan berlangsung; panggil [start] lagi (mis. tombol "Coba Lagi").
+  /// Setelah [dispose], permintaan tidak lagi memberi efek.
   Future<void> start();
 
-  /// Menghentikan kamera (dapat dimulai lagi dengan [start]).
+  /// Menghentikan kamera (dapat dimulai lagi dengan [start]). Tidak melempar
+  /// error. Mengikuti aturan permintaan dan Future yang sama dengan [start].
+  /// Kegagalan menghentikan kamera tidak ditampilkan sebagai status error.
   Future<void> stop();
 
   Future<void> toggleTorch();

@@ -35,6 +35,32 @@ Future<void> _submitManual(WidgetTester tester, String text) async {
   await tapVisible(tester, find.widgetWithText(AppButton, 'Cari'));
 }
 
+/// Mengirim perubahan lifecycle berurutan. `handleAppLifecycleStateChanged`
+/// tidak membuat transisi perantara, jadi urutannya ditulis lengkap seperti di
+/// perangkat. Status lifecycle direset otomatis di antara test.
+void _setLifecycle(WidgetTester tester, List<AppLifecycleState> states) {
+  for (final state in states) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
+}
+
+const _toBackground = [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused];
+const _toForeground = [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed];
+
+/// Pemindai dengan kamera yang masih dibuka (`holdStart`). Indikator memuat
+/// berputar terus, jadi tidak memakai pumpAndSettle (pola test "memuat").
+Future<void> _pumpHeldScan(WidgetTester tester, FakeScanCamera camera) async {
+  _reduceMotion(tester);
+  tester.view.physicalSize = const Size(412, 915);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final router = createAppRouter(initialLocation: AppRoutes.scan, scanCameraFactory: () => camera);
+  addTearDown(router.dispose);
+  await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+  await tester.pump(); // frame pertama → kamera mulai dibuka
+  await tester.pump();
+}
+
 void main() {
   testWidgets('kamera berjalan: tampilan sesuai referensi', (tester) async {
     final camera = FakeScanCamera();
@@ -334,4 +360,153 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  group('lifecycle aplikasi', () {
+    testWidgets('L1: berjalan → latar belakang → kembali: berhenti sekali, lalu berjalan lagi', (tester) async {
+      final camera = FakeScanCamera();
+      await _pumpScan(tester, camera);
+      expect(camera.status, ScanCameraStatus.running);
+      expect(camera.startCalls, 1);
+
+      _setLifecycle(tester, _toBackground);
+      await tester.pump();
+      // `hidden` lalu `paused`: kamera hanya dihentikan sekali.
+      expect(camera.stopCalls, 1);
+      expect(camera.status, ScanCameraStatus.idle);
+
+      _setLifecycle(tester, _toForeground);
+      await tester.pumpAndSettle();
+      expect(camera.startCalls, 2);
+      expect(camera.stopCalls, 1);
+      expect(camera.status, ScanCameraStatus.running);
+      expect(_laser, findsOneWidget);
+    });
+
+    testWidgets('L2: kamera dibuka → inactive (dialog izin): tidak dihentikan', (tester) async {
+      final camera = FakeScanCamera(holdStart: true);
+      await _pumpHeldScan(tester, camera);
+      expect(camera.status, ScanCameraStatus.starting);
+
+      _setLifecycle(tester, [AppLifecycleState.inactive]);
+      await tester.pump();
+      expect(camera.stopCalls, 0);
+      expect(camera.status, ScanCameraStatus.starting);
+
+      // Dialog izin ditutup dan izin diberikan.
+      _setLifecycle(tester, [AppLifecycleState.resumed]);
+      camera.completeStart();
+      await tester.pumpAndSettle();
+      expect(camera.status, ScanCameraStatus.running);
+      expect(camera.startCalls, 1);
+      expect(camera.stopCalls, 0);
+      expect(_laser, findsOneWidget);
+    });
+
+    testWidgets('L3: hasil pindai tampil → latar belakang → kembali: kamera tidak dibuka ulang', (tester) async {
+      final camera = FakeScanCamera();
+      await _pumpScan(tester, camera);
+      await _submitManual(tester, '8991234567890');
+      expect(find.byType(ScannedCodePanel), findsOneWidget);
+      expect(camera.stopCalls, 1); // dihentikan oleh hasil pindai, bukan lifecycle
+
+      _setLifecycle(tester, _toBackground);
+      await tester.pump();
+      _setLifecycle(tester, _toForeground);
+      await tester.pumpAndSettle();
+
+      expect(camera.startCalls, 1);
+      expect(camera.stopCalls, 1);
+      expect(camera.status, ScanCameraStatus.idle);
+      expect(find.byType(ScannedCodePanel), findsOneWidget);
+    });
+
+    testWidgets('L4: izin ditolak → latar belakang → kembali: tanpa start/stop tambahan', (tester) async {
+      final camera = FakeScanCamera(startResult: ScanCameraStatus.permissionDenied);
+      await _pumpScan(tester, camera);
+      expect(find.byKey(const Key('camera-status-permissionDenied')), findsOneWidget);
+
+      _setLifecycle(tester, _toBackground);
+      await tester.pump();
+      _setLifecycle(tester, _toForeground);
+      await tester.pumpAndSettle();
+
+      // Tidak ada percobaan ulang otomatis; pengguna tetap memakai "Coba Lagi".
+      expect(camera.startCalls, 1);
+      expect(camera.stopCalls, 0);
+      expect(camera.status, ScanCameraStatus.permissionDenied);
+      expect(find.byKey(const Key('camera-status-permissionDenied')), findsOneWidget);
+    });
+
+    testWidgets('L5: kamera dibuka → latar belakang → kembali: permintaan terakhir (start) menang', (tester) async {
+      final camera = FakeScanCamera(holdStart: true);
+      await _pumpHeldScan(tester, camera);
+      expect(camera.status, ScanCameraStatus.starting);
+
+      _setLifecycle(tester, _toBackground);
+      await tester.pump();
+      // Stop melepas start yang tertahan tanpa efek.
+      expect(camera.stopCalls, 1);
+      expect(camera.status, ScanCameraStatus.idle);
+
+      _setLifecycle(tester, _toForeground);
+      await tester.pump();
+      // Start baru dari observer, masih tertahan sampai completeStart().
+      expect(camera.startCalls, 2);
+      expect(camera.status, ScanCameraStatus.starting);
+
+      camera.completeStart();
+      await tester.pumpAndSettle();
+      expect(camera.status, ScanCameraStatus.running);
+      expect(camera.startCalls, 2);
+      expect(camera.stopCalls, 1);
+      expect(_laser, findsOneWidget);
+    });
+
+    testWidgets('L6: pemindai ditutup → perubahan lifecycle tidak memanggil kamera', (tester) async {
+      final camera = FakeScanCamera();
+      final app = await _pumpScan(tester, camera);
+      await tester.tap(find.bySemanticsLabel('Tutup Pemindai'));
+      await tester.pumpAndSettle();
+      expect(app.path, AppRoutes.dashboard);
+      expect(camera.disposed, isTrue);
+      final starts = camera.startCalls;
+      final stops = camera.stopCalls;
+
+      // FakeScanCamera tetap menghitung panggilan setelah dispose, jadi observer
+      // yang tidak dilepas akan terlihat sebagai stop/start tambahan.
+      _setLifecycle(tester, _toBackground);
+      await tester.pump();
+      _setLifecycle(tester, _toForeground);
+      await tester.pumpAndSettle();
+
+      expect(camera.startCalls, starts);
+      expect(camera.stopCalls, stops);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('L7: frame paksa saat latar belakang: kamera baru dimulai setelah resumed', (tester) async {
+      final camera = FakeScanCamera();
+      _reduceMotion(tester);
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final router = createAppRouter(initialLocation: AppRoutes.scan, scanCameraFactory: () => camera);
+      addTearDown(router.dispose);
+
+      // Saat `hidden`, frame dimatikan: pumpWidget tidak menjalankan frame, jadi
+      // post-frame callback ScanPage baru berjalan lewat frame paksa.
+      _setLifecycle(tester, _toBackground);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      tester.binding.scheduleForcedFrame();
+      await tester.pump();
+      expect(find.byType(ScanPage), findsOneWidget);
+      expect(camera.startCalls, 0);
+
+      _setLifecycle(tester, _toForeground);
+      await tester.pumpAndSettle();
+      expect(camera.startCalls, 1);
+      expect(camera.status, ScanCameraStatus.running);
+      expect(_laser, findsOneWidget);
+    });
+  });
 }
