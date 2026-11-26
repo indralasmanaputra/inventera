@@ -8,16 +8,22 @@ import 'package:mobile/features/dashboard/presentation/dashboard_page.dart';
 import 'package:mobile/features/inventory/presentation/inventory_page.dart';
 import 'package:mobile/features/inventory/presentation/widgets/inventory_item_card.dart';
 import 'package:mobile/features/report/presentation/report_page.dart';
+import 'package:mobile/features/scan/data/scan_camera.dart';
+import 'package:mobile/features/scan/presentation/scan_page.dart';
 import 'package:mobile/features/settings/presentation/settings_page.dart';
 import 'package:mobile/shared/widgets/widgets.dart';
 
+import '../../support/fake_scan_camera.dart';
+
 late GoRouter _router;
 
-Future<void> _pumpApp(WidgetTester tester, String location) async {
+/// Kamera asli tidak tersedia di `flutter test`: pemindai selalu memakai
+/// [FakeScanCamera] ([camera] bila diberikan, selain itu kamera palsu baru).
+Future<void> _pumpApp(WidgetTester tester, String location, {FakeScanCamera? camera}) async {
   tester.view.physicalSize = const Size(412, 915);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  _router = createAppRouter(initialLocation: location);
+  _router = createAppRouter(initialLocation: location, scanCameraFactory: () => camera ?? FakeScanCamera());
   addTearDown(_router.dispose);
   await tester.pumpWidget(MaterialApp.router(theme: AppTheme.light, routerConfig: _router));
   await tester.pumpAndSettle();
@@ -32,8 +38,15 @@ Future<void> _tapNav(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _drainSnackBar(WidgetTester tester) async {
-  await tester.pump(const Duration(seconds: 3));
+/// Laser pemindai berulang tanpa henti; mode "kurangi animasi" menghentikannya
+/// agar `pumpAndSettle` dapat selesai saat pemindai terbuka.
+void _reduceMotion(WidgetTester tester) {
+  tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+}
+
+Future<void> _closeScanner(WidgetTester tester) async {
+  await tester.tap(find.bySemanticsLabel('Tutup Pemindai'));
   await tester.pumpAndSettle();
 }
 
@@ -56,7 +69,8 @@ void main() {
     expect(find.byType(InlineMessage), findsOneWidget); // hanya penanda demo
   });
 
-  testWidgets('shell: empat tab berpindah lewat bottom nav, Pindai hanya pemberitahuan', (tester) async {
+  testWidgets('shell: empat tab berpindah lewat bottom nav, Pindai membuka pemindai', (tester) async {
+    _reduceMotion(tester);
     await _pumpApp(tester, AppRoutes.dashboard);
     expect(find.byType(MainBottomNav), findsOneWidget);
 
@@ -75,12 +89,14 @@ void main() {
     expect(_path, AppRoutes.inventory);
     expect(find.byType(MainBottomNav), findsOneWidget);
 
-    await tester.tap(_nav('Pindai'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Pemindai barcode belum tersedia di versi ini.'), findsOneWidget);
+    // Pindai bukan tab: membuka pemindai layar penuh, Tutup kembali ke tab asal.
+    await _tapNav(tester, 'Pindai');
+    expect(find.byType(ScanPage), findsOneWidget);
+    expect(find.byType(MainBottomNav), findsNothing);
+    expect(find.text('Pemindai barcode belum tersedia di versi ini.'), findsNothing);
+    await _closeScanner(tester);
     expect(_path, AppRoutes.inventory);
-    await _drainSnackBar(tester);
+    expect(find.byType(InventoryPage), findsOneWidget);
 
     await _tapNav(tester, 'Beranda');
     expect(_path, AppRoutes.dashboard);
@@ -139,5 +155,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(_path, AppRoutes.login);
     expect(find.byType(LoginPage), findsOneWidget);
+  });
+
+  group('Pindai dari bottom nav', () {
+    testWidgets('membuka pemindai dengan kamera palsu, Tutup kembali ke tab sebelumnya', (tester) async {
+      _reduceMotion(tester);
+      final camera = FakeScanCamera();
+      await _pumpApp(tester, AppRoutes.inventory, camera: camera);
+
+      await _tapNav(tester, 'Pindai');
+      expect(find.byType(ScanPage), findsOneWidget);
+      expect(find.byKey(const Key('fake-camera-preview')), findsOneWidget); // bukan kamera asli
+      expect(camera.startCalls, 1);
+      expect(camera.status, ScanCameraStatus.running);
+
+      await _closeScanner(tester);
+      expect(find.byType(ScanPage), findsNothing);
+      expect(camera.disposed, isTrue);
+      expect(_path, AppRoutes.inventory);
+      expect(find.byType(InventoryPage), findsOneWidget);
+      expect(tester.widget<MainBottomNav>(find.byType(MainBottomNav)).currentTab, MainTab.inventaris);
+    });
+
+    testWidgets('state tab sebelumnya (pencarian & filter Inventaris) terjaga setelah kembali', (tester) async {
+      _reduceMotion(tester);
+      await _pumpApp(tester, AppRoutes.inventory);
+      await tester.enterText(find.byType(EditableText), 'kasir');
+      await tester.tap(find.widgetWithText(AppFilterChip, 'Perangkat'));
+      await tester.pumpAndSettle();
+      expect(find.byType(InventoryItemCard), findsNWidgets(2));
+
+      await _tapNav(tester, 'Pindai');
+      expect(find.byType(ScanPage), findsOneWidget);
+      await _closeScanner(tester);
+
+      expect(tester.widget<MainBottomNav>(find.byType(MainBottomNav)).currentTab, MainTab.inventaris);
+      expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, 'kasir');
+      expect(find.byType(InventoryItemCard), findsNWidgets(2));
+    });
+
+    testWidgets('dari Laporan: Tutup kembali ke Laporan', (tester) async {
+      _reduceMotion(tester);
+      await _pumpApp(tester, AppRoutes.reports);
+
+      await _tapNav(tester, 'Pindai');
+      expect(find.byType(ScanPage), findsOneWidget);
+      await _closeScanner(tester);
+
+      expect(_path, AppRoutes.reports);
+      expect(find.byType(ReportPage), findsOneWidget);
+      expect(tester.widget<MainBottomNav>(find.byType(MainBottomNav)).currentTab, MainTab.laporan);
+    });
   });
 }

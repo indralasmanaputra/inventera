@@ -271,7 +271,7 @@ class _QuickActions extends StatelessWidget {
               child: QuickActionCard(
                 icon: Symbols.qr_code_scanner,
                 label: 'Pindai',
-                onPressed: () => showFeatureUnavailable(context, 'Pemindai barcode'),
+                onPressed: () => context.push(AppRoutes.scan),
               ),
             ),
             Expanded(

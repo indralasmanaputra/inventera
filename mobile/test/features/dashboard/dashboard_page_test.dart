@@ -5,17 +5,27 @@ import 'package:mobile/core/router/app_router.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/dashboard/presentation/dashboard_page.dart';
 import 'package:mobile/features/dashboard/presentation/widgets/kpi_card.dart';
+import 'package:mobile/features/scan/data/scan_camera.dart';
+import 'package:mobile/features/scan/presentation/scan_page.dart';
 import 'package:mobile/shared/widgets/widgets.dart';
+
+import '../../support/fake_scan_camera.dart';
 
 /// Selasa, 24 Nov 2026 pukul 09.00.
 DateTime _now() => DateTime(2026, 11, 24, 9);
 
 /// Beranda dipasang lewat router agar bottom nav (milik MainShell) ikut tampil.
-Future<void> _pumpDashboard(WidgetTester tester, {Size size = const Size(412, 915)}) async {
+/// Kamera asli tidak tersedia di `flutter test`: pemindai selalu memakai
+/// [FakeScanCamera] ([camera] bila diberikan, selain itu kamera palsu baru).
+Future<void> _pumpDashboard(WidgetTester tester, {Size size = const Size(412, 915), FakeScanCamera? camera}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final router = createAppRouter(initialLocation: AppRoutes.dashboard, clock: _now);
+  final router = createAppRouter(
+    initialLocation: AppRoutes.dashboard,
+    clock: _now,
+    scanCameraFactory: () => camera ?? FakeScanCamera(),
+  );
   addTearDown(router.dispose);
   await tester.pumpWidget(MaterialApp.router(theme: AppTheme.light, routerConfig: router));
   await tester.pumpAndSettle();
@@ -25,6 +35,16 @@ Finder _kpiValue(String label, String value) =>
     find.descendant(of: find.widgetWithText(KpiCard, label), matching: find.text(value));
 
 Finder _navLabel(String label) => find.descendant(of: find.byType(MainBottomNav), matching: find.text(label));
+
+/// Aksi Cepat "Pindai" (bukan menu Pindai di bottom nav).
+final _quickScan = find.descendant(of: find.byType(DashboardPage), matching: find.text('Pindai'));
+
+/// Laser pemindai berulang tanpa henti; mode "kurangi animasi" menghentikannya
+/// agar `pumpAndSettle` dapat selesai saat pemindai terbuka.
+void _reduceMotion(WidgetTester tester) {
+  tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+}
 
 void main() {
   testWidgets('Dashboard tampil dengan header dan semua bagian', (tester) async {
@@ -100,7 +120,7 @@ void main() {
 
     for (final (tap, message) in [
       // Laporan (Fase 7) dan Pengaturan (Fase 8) kini membuka halamannya sendiri (lihat main_shell_test).
-      (_navLabel('Pindai'), 'Pemindai barcode belum tersedia di versi ini.'),
+      // Pindai (Fase 10) kini membuka pemindai (lihat grup "Pindai dari Beranda").
       // Tahap 6: "Tambah" kini membuka form; "Cek Restok" masih belum tersedia.
       (find.text('Cek Restok'), 'Cek restok belum tersedia di versi ini.'),
     ]) {
@@ -127,4 +147,29 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  group('Pindai dari Beranda', () {
+    for (final (name, tap) in [('Aksi Cepat Pindai', _quickScan), ('Pindai di bottom nav', _navLabel('Pindai'))]) {
+      testWidgets('$name membuka pemindai dengan kamera palsu; Tutup kembali ke Beranda', (tester) async {
+        _reduceMotion(tester);
+        final camera = FakeScanCamera();
+        await _pumpDashboard(tester, camera: camera);
+
+        await tester.tap(tap);
+        await tester.pumpAndSettle();
+        expect(find.byType(ScanPage), findsOneWidget);
+        expect(find.byKey(const Key('fake-camera-preview')), findsOneWidget); // bukan kamera asli
+        expect(find.text('Pemindai barcode belum tersedia di versi ini.'), findsNothing);
+        expect(camera.startCalls, 1);
+        expect(camera.status, ScanCameraStatus.running);
+
+        await tester.tap(find.bySemanticsLabel('Tutup Pemindai'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ScanPage), findsNothing);
+        expect(find.byType(DashboardPage), findsOneWidget);
+        expect(tester.widget<MainBottomNav>(find.byType(MainBottomNav)).currentTab, MainTab.beranda);
+        expect(camera.disposed, isTrue);
+      });
+    }
+  });
 }

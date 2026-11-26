@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/router/app_routes.dart';
 import '../../../shared/widgets/widgets.dart';
 
 /// Kerangka halaman utama: konten branch aktif + [MainBottomNav].
 ///
-/// Beranda, Inventaris, Laporan, dan Pengaturan punya branch. Pindai belum
-/// tersedia, jadi hanya memberi pemberitahuan.
+/// Beranda, Inventaris, Laporan, dan Pengaturan punya branch. Pindai bukan
+/// branch: membuka pemindai layar penuh di atas shell; Tutup kembali ke tab asal.
 ///
 /// Tombol kembali: dari tab selain Beranda → ke Beranda; dari Beranda →
 /// [onExit] (keluar dari mode demo ke halaman Masuk).
@@ -47,7 +48,7 @@ class MainShell extends StatelessWidget {
         bottomNavigationBar: MainBottomNav(
           currentTab: branchTabs[navigationShell.currentIndex],
           onTabSelected: (tab) => _onTabSelected(context, tab),
-          onScanPressed: () => showFeatureUnavailable(context, 'Pemindai barcode'),
+          onScanPressed: () => context.push(AppRoutes.scan),
         ),
       ),
     );
