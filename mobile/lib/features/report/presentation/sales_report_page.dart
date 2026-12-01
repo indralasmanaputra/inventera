@@ -12,7 +12,10 @@ import 'report_labels.dart';
 import 'sales_report_labels.dart';
 import 'widgets/movement_total_card.dart';
 import 'widgets/report_period_pill.dart';
+import 'widgets/recent_sales_card.dart';
+import 'widgets/sales_chart_card.dart';
 import 'widgets/sales_revenue_card.dart';
+import 'widgets/top_products_card.dart';
 
 /// Laporan Penjualan — tab kedua halaman Laporan.
 ///
@@ -93,6 +96,12 @@ class _SalesReportContent extends StatelessWidget {
       builder: (context, constraints) {
         // Tablet/desktop: konten di tengah (maks. 960), sama dengan Laporan Stok.
         final inset = ResponsiveContent.sideInset(constraints.maxWidth);
+        // Rumus & ambang yang sama dengan Laporan Stok: konten ≥ 720 → grafik &
+        // produk terlaris berdampingan.
+        final contentWidth = constraints.maxWidth - inset * 2 - AppSpacing.pageMargin * 2;
+        final wide = contentWidth >= ResponsiveContent.wideMinWidth;
+        final chart = SalesChartCard(summary: summary);
+        final topProducts = TopProductsCard(products: summary.topProducts);
         return ListView(
           padding: EdgeInsets.fromLTRB(inset, 0, inset, bottom),
           children: [
@@ -131,7 +140,29 @@ class _SalesReportContent extends StatelessWidget {
                   ),
                   _TransactionTotals(summary: summary),
                   const _MixedUnitsNote(),
-                  if (summary.isEmpty)
+                  // `isEmpty` = tidak ada transaksi (bukan omzet 0): transaksi Rp 0 tetap
+                  // menampilkan produk terlaris & riwayat. Saat kosong kedua kartu itu
+                  // tidak membawa informasi, jadi disembunyikan; grafik tetap tampil
+                  // (garis dasar nol) dan EmptyState menjadi satu-satunya status kosong.
+                  if (!summary.isEmpty) ...[
+                    if (wide)
+                      // Tanpa IntrinsicHeight: grafik memakai LayoutBuilder (tidak
+                      // mendukung ukuran intrinsik), sama seperti pola Laporan Stok.
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: AppSpacing.md,
+                        children: [
+                          Expanded(child: chart),
+                          Expanded(child: topProducts),
+                        ],
+                      )
+                    else ...[
+                      chart,
+                      topProducts,
+                    ],
+                    RecentSalesCard(sales: summary.recentSales, totalCount: summary.transactionCount),
+                  ] else ...[
+                    chart,
                     EmptyState(
                       key: const Key('sales-report-empty'),
                       icon: Symbols.point_of_sale,
@@ -142,6 +173,7 @@ class _SalesReportContent extends StatelessWidget {
                       actionLabel: 'Buka Penjualan',
                       onAction: () => context.push(AppRoutes.sales),
                     ),
+                  ],
                 ],
               ),
             ),
