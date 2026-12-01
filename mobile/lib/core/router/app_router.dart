@@ -12,8 +12,10 @@ import '../../features/inventory/presentation/inventory_page.dart';
 import '../../features/inventory/presentation/item_detail_page.dart';
 import '../../features/inventory/presentation/item_form_page.dart';
 import '../../features/report/data/inventory_report_repository.dart';
+import '../../features/report/data/sales_history_report_repository.dart';
 import '../../features/report/domain/report_summary.dart';
-import '../../features/report/presentation/report_page.dart';
+import '../../features/report/domain/sales_report_summary.dart';
+import '../../features/report/presentation/reports_page.dart';
 import '../../features/sales/data/in_memory_sales_repository.dart';
 import '../../features/sales/domain/sales_repository.dart';
 import '../../features/sales/presentation/sales_page.dart';
@@ -39,6 +41,7 @@ GoRouter createAppRouter({
   InventoryRepository? inventoryRepository,
   ReportRepository? reportRepository,
   SalesRepository? salesRepository,
+  SalesReportRepository? salesReportRepository,
   AuthRepository authRepository = const DemoAuthRepository(),
   ScanCameraFactory scanCameraFactory = MobileScannerCamera.new,
   DateTime Function() clock = DateTime.now,
@@ -51,6 +54,8 @@ GoRouter createAppRouter({
   // Penjualan mengurangi stok lewat repository Inventaris yang sama, sehingga
   // Inventaris, Beranda, dan Laporan ikut ter-update.
   final salesRepo = salesRepository ?? InMemorySalesRepository(inventory: inventoryRepo, clock: clock);
+  // Laporan Penjualan dihitung dari repository Penjualan yang sama (bukan instance kedua).
+  final salesReportRepo = salesReportRepository ?? SalesHistoryReportRepository(sales: salesRepo, clock: clock);
 
   return GoRouter(
     initialLocation: initialLocation,
@@ -127,7 +132,8 @@ GoRouter createAppRouter({
               GoRoute(
                 path: AppRoutes.reports,
                 name: 'laporan',
-                builder: (context, state) => ReportPage(repository: reportRepo),
+                // Tab Stok (ReportPage) & tab Penjualan (SalesReportPage) dalam satu halaman.
+                builder: (context, state) => ReportsPage(stockRepository: reportRepo, salesRepository: salesReportRepo),
               ),
             ],
           ),
