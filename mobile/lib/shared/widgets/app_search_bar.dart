@@ -21,6 +21,7 @@ class AppSearchBar extends StatelessWidget {
     this.onFilterPressed,
     this.onCleared,
     this.filterActive = false,
+    this.showFilterButton = true,
   });
 
   final TextEditingController? controller;
@@ -38,6 +39,10 @@ class AppSearchBar extends StatelessWidget {
   /// Menampilkan titik [BadgeDot] di ikon filter saat ada filter lanjutan aktif
   /// (status/urutan) yang tidak terlihat langsung di halaman.
   final bool filterActive;
+
+  /// `false` menyembunyikan tombol filter `tune` (halaman tanpa panel filter,
+  /// mis. Penjualan). Bawaan `true` seperti di Inventaris.
+  final bool showFilterButton;
 
   @override
   Widget build(BuildContext context) {
@@ -89,31 +94,34 @@ class AppSearchBar extends StatelessWidget {
                 );
               },
             ),
-          Semantics(
-            button: true,
-            label: 'Filter lanjutan',
-            value: filterActive ? 'aktif' : null,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onFilterPressed,
-              child: Padding(
-                padding: const EdgeInsets.only(
-                  left: AppSpacing.xs,
-                  right: AppSpacing.md,
-                  top: AppSpacing.md,
-                  bottom: AppSpacing.md,
-                ),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    const AppIcon(Symbols.tune, size: AppIconSize.titleMd, color: AppColors.primary),
-                    if (filterActive)
-                      const Positioned(top: -4, right: -5, child: BadgeDot(key: Key('search-filter-active'))),
-                  ],
+          if (!showFilterButton)
+            const SizedBox(width: AppSpacing.md)
+          else
+            Semantics(
+              button: true,
+              label: 'Filter lanjutan',
+              value: filterActive ? 'aktif' : null,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onFilterPressed,
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                    left: AppSpacing.xs,
+                    right: AppSpacing.md,
+                    top: AppSpacing.md,
+                    bottom: AppSpacing.md,
+                  ),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      const AppIcon(Symbols.tune, size: AppIconSize.titleMd, color: AppColors.primary),
+                      if (filterActive)
+                        const Positioned(top: -4, right: -5, child: BadgeDot(key: Key('search-filter-active'))),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

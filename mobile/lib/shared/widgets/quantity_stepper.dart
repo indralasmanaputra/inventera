@@ -12,12 +12,24 @@ import 'pressable.dart';
 /// Tombol kurang: 32px bg-surface + shadow-sm. Tombol tambah: 32px bg-primary.
 /// Nilai di tengah: lebar 48px, `title-md` tabular, dapat diketik.
 class QuantityStepper extends StatefulWidget {
-  const QuantityStepper({super.key, required this.value, required this.onChanged, this.min = 0, this.max});
+  const QuantityStepper({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.min = 0,
+    this.max,
+    this.decrementLabel = 'Kurangi stok',
+    this.incrementLabel = 'Tambah stok',
+  });
 
   final int value;
   final ValueChanged<int> onChanged;
   final int min;
   final int? max;
+
+  /// Label aksesibilitas tombol kurang/tambah (bawaan untuk form stok).
+  final String decrementLabel;
+  final String incrementLabel;
 
   @override
   State<QuantityStepper> createState() => _QuantityStepperState();
@@ -68,7 +80,7 @@ class _QuantityStepperState extends State<QuantityStepper> {
         children: [
           _StepButton(
             icon: Symbols.remove,
-            label: 'Kurangi stok',
+            label: widget.decrementLabel,
             background: AppColors.surface,
             foreground: AppColors.onSurface,
             onPressed: widget.value > widget.min ? () => _set(widget.value - 1) : null,
@@ -91,7 +103,7 @@ class _QuantityStepperState extends State<QuantityStepper> {
           ),
           _StepButton(
             icon: Symbols.add,
-            label: 'Tambah stok',
+            label: widget.incrementLabel,
             background: AppColors.primary,
             foreground: AppColors.onPrimary,
             onPressed: (widget.max == null || widget.value < widget.max!) ? () => _set(widget.value + 1) : null,
