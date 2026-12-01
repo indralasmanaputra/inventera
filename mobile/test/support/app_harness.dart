@@ -6,6 +6,7 @@ import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/auth/data/demo_auth_repository.dart';
 import 'package:mobile/features/auth/domain/auth_repository.dart';
 import 'package:mobile/features/inventory/data/in_memory_inventory_repository.dart';
+import 'package:mobile/features/sales/data/in_memory_sales_repository.dart';
 import 'package:mobile/features/scan/data/mobile_scanner_camera.dart';
 import 'package:mobile/features/scan/data/scan_camera.dart';
 import 'package:mobile/shared/widgets/widgets.dart';
@@ -14,10 +15,13 @@ import 'package:mobile/shared/widgets/widgets.dart';
 DateTime testNow() => DateTime(2026, 11, 24, 9);
 
 class AppHarness {
-  AppHarness(this.router, this.repository);
+  AppHarness(this.router, this.repository, this.sales);
 
   final GoRouter router;
   final InMemoryInventoryRepository repository;
+
+  /// Repository penjualan yang memakai [repository] yang sama.
+  final InMemorySalesRepository sales;
 
   /// Lokasi halaman teratas (termasuk route yang di-push).
   String get path => router.routerDelegate.currentConfiguration.last.matchedLocation;
@@ -35,9 +39,11 @@ Future<AppHarness> pumpApp(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final repo = InMemoryInventoryRepository(clock: testNow);
+  final sales = InMemorySalesRepository(inventory: repo, clock: testNow);
   final router = createAppRouter(
     initialLocation: location,
     inventoryRepository: repo,
+    salesRepository: sales,
     authRepository: authRepository,
     // Kamera asli tidak tersedia di `flutter test`; pengujian pemindai memakai kamera palsu.
     scanCameraFactory: scanCameraFactory ?? MobileScannerCamera.new,
@@ -46,7 +52,7 @@ Future<AppHarness> pumpApp(
   addTearDown(router.dispose);
   await tester.pumpWidget(MaterialApp.router(theme: AppTheme.light, routerConfig: router));
   await tester.pumpAndSettle();
-  return AppHarness(router, repo);
+  return AppHarness(router, repo, sales);
 }
 
 /// Mengetuk widget setelah digulir ke dalam layar.

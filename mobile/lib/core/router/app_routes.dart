@@ -18,6 +18,9 @@ abstract final class AppRoutes {
   /// Pindai Barcode (layar penuh, tanpa bottom nav).
   static const String scan = '/pindai';
 
+  /// Penjualan Baru (layar penuh di atas shell, tanpa bottom nav).
+  static const String sales = '/penjualan';
+
   /// Form tambah barang (tampil di atas shell, tanpa bottom nav).
   static const String inventoryNew = '/inventaris/tambah';
 

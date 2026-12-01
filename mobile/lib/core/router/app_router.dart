@@ -14,6 +14,9 @@ import '../../features/inventory/presentation/item_form_page.dart';
 import '../../features/report/data/inventory_report_repository.dart';
 import '../../features/report/domain/report_summary.dart';
 import '../../features/report/presentation/report_page.dart';
+import '../../features/sales/data/in_memory_sales_repository.dart';
+import '../../features/sales/domain/sales_repository.dart';
+import '../../features/sales/presentation/sales_page.dart';
 import '../../features/scan/data/mobile_scanner_camera.dart';
 import '../../features/scan/data/scan_camera.dart';
 import '../../features/scan/presentation/scan_page.dart';
@@ -35,6 +38,7 @@ GoRouter createAppRouter({
   DashboardRepository? dashboardRepository,
   InventoryRepository? inventoryRepository,
   ReportRepository? reportRepository,
+  SalesRepository? salesRepository,
   AuthRepository authRepository = const DemoAuthRepository(),
   ScanCameraFactory scanCameraFactory = MobileScannerCamera.new,
   DateTime Function() clock = DateTime.now,
@@ -44,6 +48,9 @@ GoRouter createAppRouter({
   final dashboardRepo = dashboardRepository ?? InventoryDashboardRepository(inventory: inventoryRepo, clock: clock);
   // Laporan juga dihitung dari repository Inventaris yang sama.
   final reportRepo = reportRepository ?? InventoryReportRepository(inventory: inventoryRepo, clock: clock);
+  // Penjualan mengurangi stok lewat repository Inventaris yang sama, sehingga
+  // Inventaris, Beranda, dan Laporan ikut ter-update.
+  final salesRepo = salesRepository ?? InMemorySalesRepository(inventory: inventoryRepo, clock: clock);
 
   return GoRouter(
     initialLocation: initialLocation,
@@ -86,6 +93,12 @@ GoRouter createAppRouter({
         path: AppRoutes.scan,
         name: 'pindai',
         builder: (context, state) => ScanPage(cameraFactory: scanCameraFactory),
+      ),
+      // Penjualan layar penuh tanpa bottom nav; keranjang hidup selama halaman terbuka.
+      GoRoute(
+        path: AppRoutes.sales,
+        name: 'penjualan',
+        builder: (context, state) => SalesPage(inventory: inventoryRepo, sales: salesRepo),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
