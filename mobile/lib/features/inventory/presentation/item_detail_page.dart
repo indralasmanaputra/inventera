@@ -172,7 +172,7 @@ class _PhotoCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Stack(
         children: [
-          ItemPhoto(path: item.imagePath, height: 224),
+          ItemPhoto(path: item.imagePath, photoBytes: item.photoBytes, height: 224),
           Positioned(
             top: AppSpacing.md,
             right: AppSpacing.md,

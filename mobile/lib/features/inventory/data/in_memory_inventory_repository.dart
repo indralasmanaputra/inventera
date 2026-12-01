@@ -57,20 +57,33 @@ class InMemoryInventoryRepository extends ChangeNotifier implements InventoryRep
     );
   }
 
-  InventoryItem _build(String id, InventoryItemInput input, {String? imagePath}) => InventoryItem(
-    id: id,
-    name: input.name,
-    sku: input.sku,
-    category: input.category,
-    stock: input.stock,
-    unit: input.unit,
-    minStock: input.minStock,
-    unitPrice: input.unitPrice,
-    purchasePrice: input.purchasePrice,
-    barcode: input.barcode,
-    description: input.description,
-    imagePath: imagePath,
-  );
+  /// Foto akhir (bytes unggahan, path aset) setelah menerapkan [change] pada
+  /// foto [previous] (`null` untuk barang baru).
+  ///
+  /// Bytes disimpan sebagai salinan yang tidak bisa diubah, sehingga data di
+  /// repository tidak ikut berubah bila pemanggil mengubah array aslinya.
+  static (Uint8List?, String?) _resolvePhoto(PhotoChange change, InventoryItem? previous) => switch (change) {
+    KeepPhoto() => (previous?.photoBytes, previous?.imagePath),
+    ReplacePhoto(:final bytes) => (Uint8List.fromList(bytes).asUnmodifiableView(), null),
+    RemovePhoto() => (null, null),
+  };
+
+  InventoryItem _build(String id, InventoryItemInput input, {Uint8List? photoBytes, String? imagePath}) =>
+      InventoryItem(
+        id: id,
+        name: input.name,
+        sku: input.sku,
+        category: input.category,
+        stock: input.stock,
+        unit: input.unit,
+        minStock: input.minStock,
+        unitPrice: input.unitPrice,
+        purchasePrice: input.purchasePrice,
+        barcode: input.barcode,
+        description: input.description,
+        imagePath: imagePath,
+        photoBytes: photoBytes,
+      );
 
   /// Salinan yang tidak bisa diubah agar data sumber aman.
   @override
@@ -87,7 +100,8 @@ class InMemoryInventoryRepository extends ChangeNotifier implements InventoryRep
   @override
   Future<InventoryItem> create(InventoryItemInput input) async {
     _ensureUniqueSku(input.sku);
-    final item = _build(_newId('item'), input);
+    final (photoBytes, imagePath) = _resolvePhoto(input.photo, null);
+    final item = _build(_newId('item'), input, photoBytes: photoBytes, imagePath: imagePath);
     _items.add(item);
     _record(item, StockMovementType.created, item.stock, 'Stok awal');
     notifyListeners();
@@ -99,7 +113,8 @@ class InMemoryInventoryRepository extends ChangeNotifier implements InventoryRep
     final index = _indexOf(id);
     _ensureUniqueSku(input.sku, exceptId: id);
     final previous = _items[index];
-    final item = _build(id, input, imagePath: previous.imagePath);
+    final (photoBytes, imagePath) = _resolvePhoto(input.photo, previous);
+    final item = _build(id, input, photoBytes: photoBytes, imagePath: imagePath);
     _items[index] = item;
     final diff = item.stock - previous.stock;
     if (diff != 0) {

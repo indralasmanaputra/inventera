@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/inventory/data/image_picker_product_photo_picker.dart';
 
 /// Root aplikasi INVENTERA.
 class InventeraApp extends StatefulWidget {
@@ -14,7 +15,9 @@ class InventeraApp extends StatefulWidget {
 }
 
 class _InventeraAppState extends State<InventeraApp> {
-  late final GoRouter _router = createAppRouter();
+  // Composition root: hanya aplikasi nyata yang memakai galeri/kamera sungguhan.
+  // Bawaan `createAppRouter` (dipakai pengujian) tetap pemilih "belum tersedia".
+  late final GoRouter _router = createAppRouter(photoPicker: ImagePickerProductPhotoPicker());
 
   @override
   void dispose() {

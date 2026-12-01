@@ -30,7 +30,7 @@ class SaleProductTile extends StatelessWidget {
       child: Row(
         spacing: AppSpacing.md,
         children: [
-          ItemPhoto(path: item.imagePath, width: 48, height: 48),
+          ItemPhoto(path: item.imagePath, photoBytes: item.photoBytes, width: 48, height: 48),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

@@ -276,6 +276,36 @@ void main() {
     });
   });
 
+  group('foto produk (F1)', () {
+    test('checkout mengurangi stok tanpa menghilangkan foto unggahan maupun foto aset', () async {
+      final photo = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 1, 2, 3]);
+      final uploaded = await inventory.create(
+        InventoryItemInput(
+          name: 'Barang Berfoto',
+          sku: 'SKU-FOTO-100',
+          category: 'Perlengkapan',
+          unit: 'pcs',
+          stock: 10,
+          minStock: 2,
+          purchasePrice: 5000,
+          unitPrice: 7500,
+          photo: PhotoChange.replace(photo),
+        ),
+      );
+      final demo = await item('demo-002'); // barang demo dengan foto aset
+      expect(demo.imagePath, isNotNull);
+
+      await sales.checkout(const Cart().add(uploaded, quantity: 4).add(demo));
+
+      final uploadedAfter = await item(uploaded.id);
+      expect(uploadedAfter.stock, 6);
+      expect(uploadedAfter.photoBytes, photo);
+      final demoAfter = await item('demo-002');
+      expect(demoAfter.stock, demo.stock - 1);
+      expect(demoAfter.imagePath, demo.imagePath);
+    });
+  });
+
   group('notifikasi changes', () {
     test('checkout berhasil memberi sinyal sekali; gagal tidak memberi sinyal', () async {
       var count = 0;

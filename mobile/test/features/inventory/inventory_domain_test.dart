@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/features/inventory/data/demo_inventory_items.dart';
 import 'package:mobile/features/inventory/data/in_memory_inventory_repository.dart';
@@ -19,6 +21,43 @@ InventoryItem _item({int stock = 10, int minStock = 5}) => InventoryItem(
 List<String> _names(List<InventoryItem> items) => [for (final i in items) i.name];
 
 void main() {
+  group('copyWith', () {
+    test('hanya stok berubah: foto unggahan, imagePath, dan data lain dipertahankan', () {
+      final photo = Uint8List.fromList([1, 2, 3]);
+      final item = InventoryItem(
+        id: 'x',
+        name: 'X',
+        sku: 'SKU-X',
+        category: 'Perlengkapan',
+        stock: 10,
+        unit: 'pcs',
+        minStock: 5,
+        unitPrice: 1000,
+        purchasePrice: 800,
+        barcode: '8997012345612',
+        description: 'Deskripsi',
+        imagePath: 'assets/images/x.png',
+        photoBytes: photo,
+      );
+      final copy = item.copyWith(stock: 3);
+
+      expect(copy.stock, 3);
+      expect(copy.photoBytes, same(photo));
+      expect(copy.imagePath, 'assets/images/x.png');
+      expect(
+        [copy.id, copy.name, copy.sku, copy.barcode, copy.description],
+        ['x', 'X', 'SKU-X', '8997012345612', 'Deskripsi'],
+      );
+      expect(item.copyWith().photoBytes, same(photo), reason: 'tanpa argumen pun foto tetap');
+    });
+
+    test('barang tanpa foto tetap tanpa foto', () {
+      final copy = _item().copyWith(stock: 1);
+      expect(copy.photoBytes, isNull);
+      expect(copy.imagePath, isNull);
+    });
+  });
+
   group('status stok', () {
     test('0 → habis', () => expect(_item(stock: 0).status, StockStatus.out));
     test('> 0 dan < minimum → menipis', () => expect(_item(stock: 3).status, StockStatus.low));

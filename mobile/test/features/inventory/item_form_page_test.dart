@@ -55,7 +55,10 @@ void main() {
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
-    expect(find.textContaining('Unggah foto belum tersedia'), findsOneWidget);
+    // Unggah foto kini aktif (F3): kotak unggah dengan keterangan format & ukuran.
+    expect(find.textContaining('Unggah foto belum tersedia'), findsNothing);
+    expect(find.text('Unggah Foto Produk'), findsOneWidget);
+    expect(find.text('PNG atau JPG, maks. 5 MB'), findsOneWidget);
   });
 
   testWidgets('form kosong menampilkan pesan wajib diisi', (tester) async {

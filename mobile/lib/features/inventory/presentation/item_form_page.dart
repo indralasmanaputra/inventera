@@ -6,8 +6,11 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/theme.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../data/product_photo_decoder.dart';
+import '../data/product_photo_picker.dart';
 import '../domain/inventory_item.dart';
 import '../domain/inventory_validator.dart';
+import '../domain/product_photo_validator.dart';
 import 'widgets/item_photo.dart';
 
 /// Form Tambah/Ubah Barang — diterjemahkan dari
@@ -15,12 +18,23 @@ import 'widgets/item_photo.dart';
 ///
 /// [itemId] `null` = tambah barang baru. Validasi lokal lewat
 /// [InventoryValidator]; SKU kembar juga ditolak oleh repository.
-/// Unggah foto belum tersedia (tanpa dependensi baru) — barang baru memakai placeholder.
+///
+/// Foto produk dipilih lewat [photoPicker] (galeri/kamera), divalidasi
+/// ([ProductPhotoValidator]) sebelum diterapkan, lalu disimpan sebagai
+/// [PhotoChange]: Keep (tidak diubah), Replace (foto baru), atau Remove.
 class ItemFormPage extends StatefulWidget {
-  const ItemFormPage({super.key, required this.repository, this.itemId});
+  const ItemFormPage({
+    super.key,
+    required this.repository,
+    this.itemId,
+    this.photoPicker = const UnavailableProductPhotoPicker(),
+  });
 
   final InventoryRepository repository;
   final String? itemId;
+
+  /// Bawaan: belum ada pemilih foto nyata, form menampilkan pesan "belum tersedia".
+  final ProductPhotoPicker photoPicker;
 
   bool get isEdit => itemId != null;
 
@@ -55,6 +69,28 @@ class _ItemFormPageState extends State<ItemFormPage> {
   bool _dirty = false;
   bool _allowPop = false;
   List<String> _errors = const [];
+
+  /// Foto baru yang sudah lolos validasi (Replace); `null` = belum memilih.
+  Uint8List? _pickedPhoto;
+
+  /// Pengguna menghapus foto (Remove). Direset bila kemudian memilih foto baru.
+  bool _photoRemoved = false;
+
+  /// Galat pemilih/validasi foto; tidak memengaruhi galat field lain.
+  String? _photoError;
+  bool _pickingPhoto = false;
+
+  /// Foto yang tampil di pratinjau: foto baru → (kecuali dihapus) foto tersimpan.
+  Uint8List? get _shownPhotoBytes => _pickedPhoto ?? (_photoRemoved ? null : _original?.photoBytes);
+  String? get _shownPhotoAsset => (_pickedPhoto != null || _photoRemoved) ? null : _original?.imagePath;
+
+  /// Perubahan foto yang dikirim ke repository (kontrak F1).
+  PhotoChange get _photoChange {
+    final picked = _pickedPhoto;
+    if (picked != null) return PhotoChange.replace(picked);
+    if (_photoRemoved) return const PhotoChange.remove();
+    return const PhotoChange.keep();
+  }
 
   @override
   void initState() {
@@ -134,7 +170,9 @@ class _ItemFormPageState extends State<ItemFormPage> {
   }
 
   Future<void> _save() async {
-    if (_saving) return;
+    // Selama foto diproses (pilih + validasi + decode), simpan ditolak agar
+    // foto yang sedang diproses tidak hilang karena form keburu ditutup.
+    if (_saving || _pickingPhoto) return;
     FocusScope.of(context).unfocus();
     final items = await widget.repository.fetchItems();
     final otherSkus = [
@@ -152,7 +190,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
       _errors = const [];
     });
     try {
-      final input = InventoryValidator.toInput(_values);
+      final input = InventoryValidator.toInput(_values, photo: _photoChange);
       final saved = widget.isEdit
           ? await widget.repository.update(widget.itemId!, input)
           : await widget.repository.create(input);
@@ -173,6 +211,72 @@ class _ItemFormPageState extends State<ItemFormPage> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// Pilih sumber → ambil foto → validasi struktur & ukuran → uji decode → terapkan.
+  ///
+  /// Dibatalkan, belum tersedia, tidak valid, atau tidak dapat dibuka: foto
+  /// yang tampil tidak berubah dan form tidak dianggap berubah; field lain
+  /// tidak tersentuh. Yang disimpan ke state hanya bytes (bukan objek decode).
+  Future<void> _pickPhoto() async {
+    if (_pickingPhoto || _saving) return;
+    final source = await _choosePhotoSource();
+    if (source == null || !mounted) return;
+    setState(() => _pickingPhoto = true);
+    try {
+      final bytes = await widget.photoPicker.pick(source);
+      if (!mounted || bytes == null) return; // dibatalkan pengguna
+      final error = ProductPhotoValidator.validate(bytes);
+      if (error != null) {
+        setState(() => _photoError = error);
+        return;
+      }
+      // Salinan dibuat sebelum decode agar yang diuji sama persis dengan yang diterapkan.
+      final candidate = Uint8List.fromList(bytes);
+      final readable = await ProductPhotoDecoder.canDecode(candidate);
+      if (!mounted) return;
+      if (!readable) {
+        setState(() => _photoError = ProductPhotoDecoder.unreadable);
+        return;
+      }
+      setState(() {
+        // Salinan: perubahan array milik pemilih tidak mengubah pratinjau.
+        _pickedPhoto = candidate;
+        _photoRemoved = false;
+        _photoError = null;
+        _dirty = true;
+      });
+    } on PhotoPickerUnavailableException catch (e) {
+      if (mounted) setState(() => _photoError = e.toString());
+    } catch (_) {
+      if (mounted) setState(() => _photoError = 'Foto gagal diambil. Coba lagi.');
+    } finally {
+      if (mounted) setState(() => _pickingPhoto = false);
+    }
+  }
+
+  void _removePhoto() {
+    if (_saving) return;
+    setState(() {
+      _pickedPhoto = null;
+      _photoRemoved = true;
+      _photoError = null;
+      _dirty = true;
+    });
+  }
+
+  Future<PhotoSource?> _choosePhotoSource() {
+    return showModalBottomSheet<PhotoSource>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: false,
+      constraints: const BoxConstraints(maxWidth: ResponsiveContent.formMaxWidth),
+      sheetAnimationStyle: const AnimationStyle(
+        duration: AppMotion.surfaceEnter,
+        reverseDuration: AppMotion.surfaceExit,
+      ),
+      builder: (context) => const _PhotoSourceSheet(),
+    );
   }
 
   void _close() {
@@ -253,14 +357,22 @@ class _ItemFormPageState extends State<ItemFormPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: AppSpacing.lg,
                     children: [
-                      _PhotoSection(imagePath: _original?.imagePath),
+                      _PhotoSection(
+                        photoBytes: _shownPhotoBytes,
+                        imagePath: _shownPhotoAsset,
+                        error: _photoError,
+                        busy: _pickingPhoto || _saving,
+                        onPick: _pickPhoto,
+                        onRemove: _removePhoto,
+                      ),
                       _buildIdentityCard(),
                       _buildStockCard(),
                       if (_errors.isNotEmpty) InlineMessage(key: _errorKey, message: _errors.join('\n')),
                       AppButton(
                         label: widget.isEdit ? 'Simpan Perubahan' : 'Simpan Barang',
                         icon: Symbols.save,
-                        onPressed: _save,
+                        // Nonaktif selama foto diproses; saat menyimpan tetap tampil loading.
+                        onPressed: (_saving || _pickingPhoto) ? null : _save,
                         loading: _saving,
                         expand: true,
                       ),
@@ -458,50 +570,155 @@ class _StepperRow extends StatelessWidget {
   }
 }
 
-/// Area foto: kotak bergaris putus (`border-2 border-dashed`), nonaktif karena
-/// unggah foto belum tersedia. Saat mengubah barang yang punya foto, foto ditampilkan.
+/// Area foto (`section` Foto Produk di referensi).
+///
+/// - Belum ada foto: kotak bergaris putus (`border-2 border-dashed`,
+///   `bg-surface-container-low`, ikon `add_a_photo` primary-soft, "Unggah Foto
+///   Produk" primary, "PNG atau JPG, maks. 5 MB"); mengetuknya membuka pilihan sumber.
+/// - Ada foto (unggahan atau aset demo): pratinjau 160px + tombol Ganti/Hapus.
 class _PhotoSection extends StatelessWidget {
-  const _PhotoSection({required this.imagePath});
+  const _PhotoSection({
+    required this.photoBytes,
+    required this.imagePath,
+    required this.error,
+    required this.busy,
+    required this.onPick,
+    required this.onRemove,
+  });
 
+  final Uint8List? photoBytes;
   final String? imagePath;
+  final String? error;
+
+  /// Sedang memilih foto atau menyimpan: aksi foto dinonaktifkan.
+  final bool busy;
+  final VoidCallback onPick;
+  final VoidCallback onRemove;
+
+  static const String hint = 'PNG atau JPG, maks. 5 MB';
 
   @override
   Widget build(BuildContext context) {
-    const note = 'Unggah foto belum tersedia — barang baru memakai gambar placeholder.';
+    final hasPhoto = (photoBytes?.isNotEmpty ?? false) || imagePath != null;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.sm,
         children: [
           const FieldLabel('Foto Produk'),
-          if (imagePath != null) ...[
-            ItemPhoto(path: imagePath, height: 160),
-            Text(note, style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant)),
+          if (hasPhoto) ...[
+            ItemPhoto(key: const Key('form-photo-preview'), path: imagePath, photoBytes: photoBytes, height: 160),
+            Row(
+              spacing: AppSpacing.sm,
+              children: [
+                Expanded(
+                  child: AppButton(
+                    label: 'Ganti Foto',
+                    icon: Symbols.add_a_photo,
+                    iconGap: AppSpacing.xs,
+                    variant: AppButtonVariant.secondary,
+                    size: AppButtonSize.small,
+                    horizontalPadding: AppSpacing.sm,
+                    onPressed: busy ? null : onPick,
+                    expand: true,
+                  ),
+                ),
+                Expanded(
+                  child: AppButton(
+                    label: 'Hapus Foto',
+                    icon: Symbols.delete,
+                    iconGap: AppSpacing.xs,
+                    variant: AppButtonVariant.destructive,
+                    size: AppButtonSize.small,
+                    horizontalPadding: AppSpacing.sm,
+                    onPressed: busy ? null : onRemove,
+                    expand: true,
+                  ),
+                ),
+              ],
+            ),
           ] else
-            CustomPaint(
-              // Di atas latar kotak agar garis putus-putus tidak tertutup.
-              foregroundPainter: _DashedBorderPainter(),
-              child: Container(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                decoration: const BoxDecoration(color: AppColors.surfaceContainerLow, borderRadius: AppRadius.mdAll),
-                child: Column(
-                  spacing: AppSpacing.sm,
-                  children: [
-                    const IconTile.circle(icon: Symbols.add_a_photo),
-                    Text(
-                      'Unggah Foto Produk',
-                      style: AppTypography.labelMd.copyWith(color: AppColors.textSecondary),
-                      textAlign: TextAlign.center,
+            Pressable(
+              key: const Key('form-photo-upload'),
+              onPressed: busy ? null : onPick,
+              semanticLabel: 'Unggah Foto Produk. $hint',
+              builder: (context, pressed) => CustomPaint(
+                // Di atas latar kotak agar garis putus-putus tidak tertutup.
+                foregroundPainter: _DashedBorderPainter(color: pressed ? AppColors.primary : AppColors.outline),
+                child: Container(
+                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  decoration: const BoxDecoration(color: AppColors.surfaceContainerLow, borderRadius: AppRadius.mdAll),
+                  child: ExcludeSemantics(
+                    child: Column(
+                      spacing: AppSpacing.sm,
+                      children: [
+                        const IconTile.circle(icon: Symbols.add_a_photo),
+                        Text(
+                          'Unggah Foto Produk',
+                          style: AppTypography.labelMd.copyWith(color: AppColors.primary),
+                          textAlign: TextAlign.center,
+                        ),
+                        Text(
+                          hint,
+                          style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ),
-                    Text(
-                      note,
-                      style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
+          if (error != null) InlineMessage(key: const Key('form-photo-error'), message: error!),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bottom sheet pilihan sumber foto; mengembalikan [PhotoSource] atau `null` (batal).
+class _PhotoSourceSheet extends StatelessWidget {
+  const _PhotoSourceSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget option(PhotoSource source, IconData icon, String title, String subtitle) => AppListTile(
+      key: Key('photo-source-${source.name}'),
+      leading: IconTile.medium(icon: icon),
+      title: title,
+      subtitle: subtitle,
+      showChevron: true,
+      onPressed: () => Navigator.of(context).pop(source),
+    );
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, AppSpacing.xl),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.md,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: const BoxDecoration(color: AppColors.outlineVariant, borderRadius: AppRadius.fullAll),
+            ),
+          ),
+          Text('Pilih Sumber Foto', style: AppTypography.titleMd),
+          Text(_PhotoSection.hint, style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant)),
+          GroupedListCard(
+            children: [
+              option(PhotoSource.gallery, Symbols.photo_library, 'Pilih dari Galeri', 'Gunakan foto yang sudah ada'),
+              option(PhotoSource.camera, Symbols.photo_camera, 'Ambil dengan Kamera', 'Potret barang secara langsung'),
+            ],
+          ),
+          AppButton(
+            label: 'Batal',
+            variant: AppButtonVariant.neutral,
+            onPressed: () => Navigator.of(context).pop(),
+            expand: true,
+          ),
         ],
       ),
     );
@@ -509,10 +726,14 @@ class _PhotoSection extends StatelessWidget {
 }
 
 class _DashedBorderPainter extends CustomPainter {
+  const _DashedBorderPainter({this.color = AppColors.outline});
+
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.outline
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     final path = Path()..addRRect(AppRadius.mdAll.toRRect(Offset.zero & size).deflate(1));
@@ -524,5 +745,5 @@ class _DashedBorderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DashedBorderPainter oldDelegate) => false;
+  bool shouldRepaint(_DashedBorderPainter oldDelegate) => oldDelegate.color != color;
 }

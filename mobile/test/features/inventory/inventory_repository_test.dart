@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/features/inventory/data/in_memory_inventory_repository.dart';
 import 'package:mobile/features/inventory/domain/inventory_item.dart';
@@ -25,6 +27,23 @@ InventoryItemInput _withSku(String sku, {int stock = 15}) => InventoryItemInput(
   purchasePrice: _input.purchasePrice,
   unitPrice: _input.unitPrice,
 );
+
+extension on InventoryItemInput {
+  /// Salinan masukan dengan perubahan foto tertentu (khusus pengujian).
+  InventoryItemInput withPhoto(PhotoChange photo) => InventoryItemInput(
+    name: name,
+    sku: sku,
+    category: category,
+    unit: unit,
+    stock: stock,
+    minStock: minStock,
+    purchasePrice: purchasePrice,
+    unitPrice: unitPrice,
+    barcode: barcode,
+    description: description,
+    photo: photo,
+  );
+}
 
 void main() {
   late InMemoryInventoryRepository repo;
@@ -100,6 +119,109 @@ void main() {
   test('barang yang tidak ada', () async {
     expect(await repo.fetchItem('tidak-ada'), isNull);
     expect(() => repo.delete('tidak-ada'), throwsA(isA<InventoryItemNotFoundException>()));
+  });
+
+  group('foto produk', () {
+    // Bytes gambar buatan (bukan file sungguhan): cukup untuk menguji penyimpanan.
+    final photoA = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 1, 2, 3]);
+    final photoB = Uint8List.fromList([0xFF, 0xD8, 0xFF, 9, 8, 7]);
+
+    InventoryItemInput inputFor(InventoryItem item, {PhotoChange photo = const PhotoChange.keep(), int? stock}) =>
+        InventoryItemInput(
+          name: item.name,
+          sku: item.sku,
+          category: item.category,
+          unit: item.unit,
+          stock: stock ?? item.stock,
+          minStock: item.minStock,
+          purchasePrice: item.purchasePrice,
+          unitPrice: item.unitPrice,
+          barcode: item.barcode,
+          description: item.description,
+          photo: photo,
+        );
+
+    test('tambah tanpa foto: tetap berhasil, tanpa foto unggahan maupun aset', () async {
+      final item = await repo.create(_input);
+      expect(item.photoBytes, isNull);
+      expect(item.imagePath, isNull);
+      expect(_input.photo, isA<KeepPhoto>(), reason: 'bawaan keep untuk pemanggil lama');
+    });
+
+    test('tambah dengan foto: bytes tersimpan dan terbaca kembali', () async {
+      final item = await repo.create(_withSku('SKU-FOTO-001').withPhoto(PhotoChange.replace(photoA)));
+      expect(item.photoBytes, photoA);
+      expect(item.imagePath, isNull);
+      expect((await repo.fetchItem(item.id))!.photoBytes, photoA);
+      expect((await repo.fetchItems()).firstWhere((i) => i.id == item.id).photoBytes, photoA);
+    });
+
+    test('bytes tersimpan adalah salinan yang tidak bisa diubah dari luar', () async {
+      final source = Uint8List.fromList([1, 2, 3, 4]);
+      final item = await repo.create(_withSku('SKU-FOTO-002').withPhoto(PhotoChange.replace(source)));
+      source[0] = 99; // pemanggil mengubah array aslinya
+      final stored = (await repo.fetchItem(item.id))!.photoBytes!;
+      expect(stored, [1, 2, 3, 4]);
+      expect(() => stored[0] = 7, throwsUnsupportedError);
+    });
+
+    test('ubah dengan Keep mempertahankan foto unggahan', () async {
+      final created = await repo.create(_withSku('SKU-FOTO-003').withPhoto(PhotoChange.replace(photoA)));
+      final updated = await repo.update(created.id, inputFor(created, stock: 20));
+      expect(updated.stock, 20);
+      expect(updated.photoBytes, photoA);
+    });
+
+    test('ubah dengan Keep mempertahankan imagePath barang demo', () async {
+      final demo = (await repo.fetchItem('demo-002'))!;
+      expect(demo.imagePath, isNotNull);
+      final updated = await repo.update('demo-002', inputFor(demo));
+      expect(updated.imagePath, demo.imagePath);
+      expect(updated.photoBytes, isNull);
+    });
+
+    test('ubah dengan Replace mengganti bytes foto', () async {
+      final created = await repo.create(_withSku('SKU-FOTO-004').withPhoto(PhotoChange.replace(photoA)));
+      final updated = await repo.update(created.id, inputFor(created, photo: PhotoChange.replace(photoB)));
+      expect(updated.photoBytes, photoB);
+      expect((await repo.fetchItem(created.id))!.photoBytes, photoB);
+    });
+
+    test('ubah dengan Replace menghapus imagePath aset lama', () async {
+      final demo = (await repo.fetchItem('demo-001'))!;
+      final updated = await repo.update('demo-001', inputFor(demo, photo: PhotoChange.replace(photoA)));
+      expect(updated.photoBytes, photoA);
+      expect(updated.imagePath, isNull);
+    });
+
+    test('ubah dengan Remove menghapus photoBytes dan imagePath', () async {
+      final created = await repo.create(_withSku('SKU-FOTO-005').withPhoto(PhotoChange.replace(photoA)));
+      final removed = await repo.update(created.id, inputFor(created, photo: const PhotoChange.remove()));
+      expect(removed.photoBytes, isNull);
+      expect(removed.imagePath, isNull);
+
+      final demo = (await repo.fetchItem('demo-003'))!;
+      final demoRemoved = await repo.update('demo-003', inputFor(demo, photo: const PhotoChange.remove()));
+      expect(demoRemoved.photoBytes, isNull);
+      expect(demoRemoved.imagePath, isNull);
+    });
+
+    test('Replace dengan bytes kosong ditolak', () {
+      expect(() => PhotoChange.replace(Uint8List(0)), throwsArgumentError);
+    });
+
+    test('sesuaikan stok tidak menghilangkan foto unggahan maupun aset', () async {
+      final created = await repo.create(_withSku('SKU-FOTO-006').withPhoto(PhotoChange.replace(photoA)));
+      final afterIn = await repo.adjustStock(created.id, type: StockAdjustment.inbound, quantity: 5);
+      final afterOut = await repo.adjustStock(created.id, type: StockAdjustment.outbound, quantity: 3);
+      expect(afterIn.photoBytes, photoA);
+      expect(afterOut.photoBytes, photoA);
+      expect((await repo.fetchItem(created.id))!.photoBytes, photoA);
+
+      final demoImage = (await repo.fetchItem('demo-001'))!.imagePath;
+      final demoAfter = await repo.adjustStock('demo-001', type: StockAdjustment.outbound, quantity: 1);
+      expect(demoAfter.imagePath, demoImage);
+    });
   });
 
   test('riwayat terbaru lebih dulu', () async {

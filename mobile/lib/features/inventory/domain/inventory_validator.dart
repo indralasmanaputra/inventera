@@ -112,7 +112,8 @@ abstract final class InventoryValidator {
 
   /// Mengubah nilai form yang sudah valid menjadi input repository.
   /// SKU disimpan dalam huruf besar; teks opsional kosong menjadi `null`.
-  static InventoryItemInput toInput(InventoryFormValues v) {
+  /// [photo] bawaan Keep: foto lama tidak berubah bila form tidak mengubahnya.
+  static InventoryItemInput toInput(InventoryFormValues v, {PhotoChange photo = const PhotoChange.keep()}) {
     String? optional(String s) => s.trim().isEmpty ? null : s.trim();
     return InventoryItemInput(
       name: v.name.trim(),
@@ -125,6 +126,7 @@ abstract final class InventoryValidator {
       unitPrice: int.parse(v.sellingPrice.trim()),
       barcode: optional(v.barcode),
       description: optional(v.description),
+      photo: photo,
     );
   }
 }

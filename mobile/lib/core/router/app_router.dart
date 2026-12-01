@@ -7,6 +7,7 @@ import '../../features/dashboard/data/inventory_dashboard_repository.dart';
 import '../../features/dashboard/domain/dashboard_summary.dart';
 import '../../features/dashboard/presentation/dashboard_page.dart';
 import '../../features/inventory/data/in_memory_inventory_repository.dart';
+import '../../features/inventory/data/product_photo_picker.dart';
 import '../../features/inventory/domain/inventory_item.dart';
 import '../../features/inventory/presentation/inventory_page.dart';
 import '../../features/inventory/presentation/item_detail_page.dart';
@@ -44,6 +45,8 @@ GoRouter createAppRouter({
   SalesReportRepository? salesReportRepository,
   AuthRepository authRepository = const DemoAuthRepository(),
   ScanCameraFactory scanCameraFactory = MobileScannerCamera.new,
+  // Pemilih foto produk; implementasi nyata (galeri/kamera) dipasang di F4.
+  ProductPhotoPicker photoPicker = const UnavailableProductPhotoPicker(),
   DateTime Function() clock = DateTime.now,
 }) {
   final inventoryRepo = inventoryRepository ?? InMemoryInventoryRepository(clock: clock);
@@ -81,12 +84,13 @@ GoRouter createAppRouter({
       GoRoute(
         path: AppRoutes.inventoryNew,
         name: 'tambah-barang',
-        builder: (context, state) => ItemFormPage(repository: inventoryRepo),
+        builder: (context, state) => ItemFormPage(repository: inventoryRepo, photoPicker: photoPicker),
       ),
       GoRoute(
         path: '${AppRoutes.inventory}/:id/ubah',
         name: 'ubah-barang',
-        builder: (context, state) => ItemFormPage(repository: inventoryRepo, itemId: state.pathParameters['id']!),
+        builder: (context, state) =>
+            ItemFormPage(repository: inventoryRepo, itemId: state.pathParameters['id']!, photoPicker: photoPicker),
       ),
       GoRoute(
         path: '${AppRoutes.inventory}/:id',

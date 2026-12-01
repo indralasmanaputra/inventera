@@ -35,6 +35,7 @@ class InventoryItem {
     this.barcode,
     this.description,
     this.imagePath,
+    this.photoBytes,
   });
 
   final String id;
@@ -59,8 +60,15 @@ class InventoryItem {
   final String? barcode;
   final String? description;
 
-  /// Path aset foto; `null` → tampilkan placeholder.
+  /// Path aset foto (barang demo); `null` → tidak ada foto aset.
   final String? imagePath;
+
+  /// Foto unggahan pengguna (bytes di memori); `null` → tidak ada foto unggahan.
+  ///
+  /// Diatur hanya lewat [InventoryItemInput.photo] saat tambah/ubah barang.
+  /// Bila keduanya ada, foto unggahan diutamakan; namun repository memori
+  /// mengosongkan [imagePath] saat foto diganti agar tidak terjadi konflik.
+  final Uint8List? photoBytes;
 
   StockStatus get status {
     if (stock <= 0) return StockStatus.out;
@@ -68,6 +76,12 @@ class InventoryItem {
     return StockStatus.available;
   }
 
+  /// Salinan dengan stok baru; data lain — termasuk [imagePath] dan
+  /// [photoBytes] — selalu dipertahankan.
+  ///
+  /// Sengaja tidak menerima parameter foto: dengan `copyWith` berparameter
+  /// nullable, "tidak diubah" dan "dihapus" sama-sama bernilai `null`.
+  /// Perubahan foto dilakukan lewat [InventoryItemInput.photo].
   InventoryItem copyWith({int? stock}) => InventoryItem(
     id: id,
     name: name,
@@ -81,7 +95,40 @@ class InventoryItem {
     barcode: barcode,
     description: description,
     imagePath: imagePath,
+    photoBytes: photoBytes,
   );
+}
+
+/// Perubahan foto barang saat tambah/ubah (tiga keadaan).
+///
+/// - [PhotoChange.keep] — pertahankan foto yang ada (barang baru: tanpa foto).
+/// - [PhotoChange.replace] — ganti dengan foto unggahan baru; foto aset lama dihapus.
+/// - [PhotoChange.remove] — hapus foto unggahan maupun foto aset.
+sealed class PhotoChange {
+  const PhotoChange();
+
+  const factory PhotoChange.keep() = KeepPhoto;
+
+  /// Melempar [ArgumentError] bila [bytes] kosong.
+  factory PhotoChange.replace(Uint8List bytes) = ReplacePhoto;
+
+  const factory PhotoChange.remove() = RemovePhoto;
+}
+
+final class KeepPhoto extends PhotoChange {
+  const KeepPhoto();
+}
+
+final class ReplacePhoto extends PhotoChange {
+  ReplacePhoto(this.bytes) {
+    if (bytes.isEmpty) throw ArgumentError.value(bytes, 'bytes', 'foto tidak boleh kosong');
+  }
+
+  final Uint8List bytes;
+}
+
+final class RemovePhoto extends PhotoChange {
+  const RemovePhoto();
 }
 
 /// Data yang diisi pengguna saat menambah atau mengubah barang (sudah valid).
@@ -97,6 +144,7 @@ class InventoryItemInput {
     required this.unitPrice,
     this.barcode,
     this.description,
+    this.photo = const PhotoChange.keep(),
   });
 
   final String name;
@@ -109,6 +157,10 @@ class InventoryItemInput {
   final int unitPrice;
   final String? barcode;
   final String? description;
+
+  /// Bawaan [PhotoChange.keep] agar pemanggil yang belum mengenal foto tidak
+  /// menghapus foto lama tanpa sengaja saat mengubah barang.
+  final PhotoChange photo;
 }
 
 /// Arah penyesuaian stok dari bottom sheet "Sesuaikan Stok".

@@ -1,19 +1,29 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../../core/theme/theme.dart';
 import '../../../../shared/widgets/widgets.dart';
 
-/// Foto barang dengan placeholder bila belum ada foto (unggah foto belum tersedia).
+/// Foto barang dengan placeholder bila belum ada foto.
+///
+/// Prioritas sumber: [photoBytes] (foto unggahan, bila tidak kosong) →
+/// [path] (aset barang demo) → placeholder. Bytes yang gagal dibaca juga
+/// menampilkan placeholder. Tidak memakai file lokal, jadi sama di web dan Android.
 ///
 /// [width] `null` = selebar induk (foto besar di Detail dan form).
 class ItemPhoto extends StatelessWidget {
-  const ItemPhoto({super.key, required this.path, this.width, required this.height, this.iconSize});
+  const ItemPhoto({super.key, required this.path, this.width, required this.height, this.iconSize, this.photoBytes});
 
+  /// Path aset (barang demo).
   final String? path;
   final double? width;
   final double height;
   final double? iconSize;
+
+  /// Foto unggahan di memori; diutamakan di atas [path].
+  final Uint8List? photoBytes;
 
   @override
   Widget build(BuildContext context) {
@@ -29,21 +39,42 @@ class ItemPhoto extends StatelessWidget {
         color: AppColors.primary,
       ),
     );
-    if (path == null) return ClipRRect(borderRadius: AppRadius.mdAll, child: placeholder);
+    final bytes = photoBytes;
+    final hasBytes = bytes != null && bytes.isNotEmpty;
+    final asset = path;
+    if (!hasBytes && asset == null) return ClipRRect(borderRadius: AppRadius.mdAll, child: placeholder);
 
     final dpr = MediaQuery.devicePixelRatioOf(context);
 
     // Decode selebar tampilan (BoxFit.cover memotong tinggi, jadi lebar yang
     // menentukan ketajaman). Foto 1024px tidak di-decode penuh di kartu kecil.
-    Widget image(double displayWidth) => Image.asset(
-      path!,
-      width: width ?? double.infinity,
-      height: height,
-      cacheWidth: (displayWidth * dpr).round(),
-      fit: BoxFit.cover,
-      excludeFromSemantics: true,
-      errorBuilder: (_, _, _) => placeholder,
-    );
+    // Ukuran, fit, dan penanganan galat sama untuk foto unggahan maupun aset.
+    Widget image(double displayWidth) {
+      final cacheWidth = (displayWidth * dpr).round();
+      if (hasBytes) {
+        return Image.memory(
+          bytes,
+          key: const Key('item-photo-bytes'),
+          width: width ?? double.infinity,
+          height: height,
+          cacheWidth: cacheWidth,
+          fit: BoxFit.cover,
+          excludeFromSemantics: true,
+          // Data rusak/bukan gambar → placeholder, bukan crash.
+          errorBuilder: (_, _, _) => placeholder,
+        );
+      }
+      return Image.asset(
+        asset!,
+        key: const Key('item-photo-asset'),
+        width: width ?? double.infinity,
+        height: height,
+        cacheWidth: cacheWidth,
+        fit: BoxFit.cover,
+        excludeFromSemantics: true,
+        errorBuilder: (_, _, _) => placeholder,
+      );
+    }
 
     return ClipRRect(
       borderRadius: AppRadius.mdAll,
