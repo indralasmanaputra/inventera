@@ -5,6 +5,7 @@ import 'package:mobile/core/router/app_router.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/dashboard/presentation/dashboard_page.dart';
 import 'package:mobile/features/dashboard/presentation/widgets/kpi_card.dart';
+import 'package:mobile/features/sales/presentation/sales_page.dart';
 import 'package:mobile/features/scan/data/scan_camera.dart';
 import 'package:mobile/features/scan/presentation/scan_page.dart';
 import 'package:mobile/shared/widgets/widgets.dart';
@@ -115,25 +116,27 @@ void main() {
     expect(scanIcon.center.dy, lessThanOrEqualTo(homeIcon.center.dy - 10));
   });
 
-  testWidgets('menu yang belum tersedia hanya memberi pemberitahuan, tidak berpindah halaman', (tester) async {
+  testWidgets('Aksi Cepat Penjualan (pengganti Cek Restok) membuka Penjualan tanpa bottom nav', (tester) async {
     await _pumpDashboard(tester);
 
-    for (final (tap, message) in [
-      // Laporan (Fase 7) dan Pengaturan (Fase 8) kini membuka halamannya sendiri (lihat main_shell_test).
-      // Pindai (Fase 10) kini membuka pemindai (lihat grup "Pindai dari Beranda").
-      // Tahap 6: "Tambah" kini membuka form; "Cek Restok" masih belum tersedia.
-      (find.text('Cek Restok'), 'Cek restok belum tersedia di versi ini.'),
-    ]) {
-      await tester.tap(tap);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text(message), findsOneWidget);
-      expect(find.byType(DashboardPage), findsOneWidget);
-    }
+    // Laporan (Fase 7) dan Pengaturan (Fase 8) membuka halamannya sendiri (lihat main_shell_test).
+    // Pindai (Fase 10) membuka pemindai (lihat grup "Pindai dari Beranda").
+    // Tambah membuka form; "Cek Restok" diganti "Penjualan" (Penjualan Tahap 3).
+    expect(find.text('Cek Restok'), findsNothing);
+    final quickSales = find.descendant(of: find.byType(DashboardPage), matching: find.text('Penjualan'));
+    expect(quickSales, findsOneWidget);
 
-    // Biarkan snackbar selesai agar tidak ada timer tertunda.
-    await tester.pump(const Duration(seconds: 3));
+    await tester.tap(quickSales);
     await tester.pumpAndSettle();
+    expect(find.byType(SalesPage), findsOneWidget);
+    expect(find.text('Penjualan Baru'), findsOneWidget);
+    expect(find.byType(MainBottomNav), findsNothing);
+
+    // Kembali ke Beranda (keranjang kosong → tanpa konfirmasi).
+    await tester.tap(find.byIcon(Symbols.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.byType(DashboardPage), findsOneWidget);
+    expect(find.byType(SalesPage), findsNothing);
   });
 
   for (final size in const [Size(320, 568), Size(412, 915), Size(800, 360)]) {

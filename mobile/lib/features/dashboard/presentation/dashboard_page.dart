@@ -276,10 +276,10 @@ class _QuickActions extends StatelessWidget {
             ),
             Expanded(
               child: QuickActionCard(
-                icon: Symbols.inventory,
-                label: 'Cek Restok',
+                icon: Symbols.point_of_sale,
+                label: 'Penjualan',
                 tone: IconTileTone.warning,
-                onPressed: () => showFeatureUnavailable(context, 'Cek restok'),
+                onPressed: () => context.push(AppRoutes.sales),
               ),
             ),
           ],
