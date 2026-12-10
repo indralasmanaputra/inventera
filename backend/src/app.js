@@ -1,0 +1,38 @@
+'use strict';
+
+/**
+ * Setup aplikasi Express (tanpa listen) — dipisah dari server.js agar mudah
+ * diuji dan dipakai ulang.
+ */
+const express = require('express');
+const cors = require('cors');
+
+const { config } = require('./config/env');
+const apiRoutes = require('./routes');
+const notFound = require('./middleware/notFound');
+const errorHandler = require('./middleware/errorHandler');
+
+const app = express();
+
+app.disable('x-powered-by');
+
+// CORS: dibutuhkan saat aplikasi dipratinjau lewat Flutter web.
+// Autentikasi nanti memakai header Authorization (bukan cookie), jadi
+// credentials tidak diaktifkan.
+app.use(
+  cors({
+    origin: config.corsOrigin,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+    maxAge: 600,
+  }),
+);
+
+app.use(express.json({ limit: '1mb' }));
+
+app.use('/api/v1', apiRoutes);
+
+app.use(notFound);
+app.use(errorHandler);
+
+module.exports = app;

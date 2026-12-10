@@ -1,0 +1,21 @@
+# Dependency
+node_modules/
+
+# Konfigurasi & rahasia
+.env
+.env.*
+!.env.example
+
+# Log
+logs/
+*.log
+npm-debug.log*
+
+# Upload foto produk (tahap berikutnya) — file pengguna, bukan kode
+uploads/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
