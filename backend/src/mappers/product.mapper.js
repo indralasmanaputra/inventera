@@ -7,9 +7,10 @@
  *   unitPrice = selling_price (harga jual) · minStock = min_stock.
  * Tambahan (diabaikan Dart bila belum dipakai):
  *   categoryId — id kategori (string) · status — available|low|out
- *   photoUrl   — path foto (null sampai fitur upload foto dibuat).
+ *   photoUrl   — URL absolut foto untuk Image.network, atau null.
  * Semua id dikirim sebagai STRING.
  */
+const { publicPhotoUrl } = require('../services/photoStorage.service');
 
 /** Sama dengan getter `InventoryItem.status` di Dart. */
 function stockStatus(stock, minStock) {
@@ -32,7 +33,7 @@ function toInventoryItem(row) {
     purchasePrice: row.purchase_price,
     barcode: row.barcode,
     description: row.description,
-    photoUrl: row.photo_path ?? null,
+    photoUrl: publicPhotoUrl(row.photo_path),
     status: stockStatus(row.stock, row.min_stock),
   };
 }

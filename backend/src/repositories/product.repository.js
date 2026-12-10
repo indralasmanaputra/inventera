@@ -49,7 +49,7 @@ async function findActiveById(db, id) {
  */
 async function lockActiveById(conn, id) {
   const [rows] = await conn.execute(
-    'SELECT id, name, unit, stock FROM products WHERE id = ? AND deleted_at IS NULL LIMIT 1 FOR UPDATE',
+    'SELECT id, name, unit, stock, photo_path FROM products WHERE id = ? AND deleted_at IS NULL LIMIT 1 FOR UPDATE',
     [id],
   );
   return rows[0] ?? null;
@@ -159,14 +159,26 @@ async function setStock(conn, id, stock, userId) {
   ]);
 }
 
-/** Soft delete: stok dinolkan (sisa stok dicatat sebagai movement `removed`). */
+/**
+ * Soft delete: stok dinolkan (sisa stok dicatat sebagai movement `removed`)
+ * dan foto dilepas (file-nya dihapus service setelah COMMIT).
+ */
 async function softDelete(conn, id, userId) {
   await conn.execute(
     `UPDATE products
-        SET stock = 0, deleted_at = CURRENT_TIMESTAMP(3), updated_by = ?
+        SET stock = 0, photo_path = NULL, deleted_at = CURRENT_TIMESTAMP(3), updated_by = ?
       WHERE id = ? AND deleted_at IS NULL`,
     [userId, id],
   );
+}
+
+/** [photoPath] path relatif foto, atau null untuk menghapus foto. */
+async function setPhotoPath(conn, id, photoPath, userId) {
+  await conn.execute('UPDATE products SET photo_path = ?, updated_by = ? WHERE id = ? AND deleted_at IS NULL', [
+    photoPath,
+    userId,
+    id,
+  ]);
 }
 
 /**
@@ -212,6 +224,7 @@ module.exports = {
   update,
   setStock,
   softDelete,
+  setPhotoPath,
   lockForSale,
   decrementStock,
 };

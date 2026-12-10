@@ -18,6 +18,7 @@ const {
   validateAdjustment,
 } = require('../validators/product.validator');
 const { validateMovementQuery } = require('../validators/stockMovement.validator');
+const { validateProductPhoto } = require('../validators/photo.validator');
 const { parseId } = require('../utils/validation');
 const HttpError = require('../utils/httpError');
 const ErrorCodes = require('../constants/errorCodes');
@@ -75,6 +76,18 @@ async function deleteProduct(req, res) {
   res.status(204).end();
 }
 
+/** PUT /products/:id/photo (multipart, field "photo") → { item } berisi photoUrl */
+async function replacePhoto(req, res) {
+  const id = productIdParam(req);
+  const photo = validateProductPhoto(req.file);
+  res.json({ item: await service.replaceProductPhoto(id, photo, req.auth.userId) });
+}
+
+/** DELETE /products/:id/photo → { item } dengan photoUrl null */
+async function removePhoto(req, res) {
+  res.json({ item: await service.removeProductPhoto(productIdParam(req), req.auth.userId) });
+}
+
 /** POST /products/:id/stock-adjustments */
 async function adjustStock(req, res) {
   const id = productIdParam(req);
@@ -96,6 +109,8 @@ module.exports = {
   createProduct,
   updateProduct,
   deleteProduct,
+  replacePhoto,
+  removePhoto,
   adjustStock,
   listMovements,
 };

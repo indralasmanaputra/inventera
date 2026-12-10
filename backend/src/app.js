@@ -9,6 +9,7 @@ const cors = require('cors');
 
 const { config } = require('./config/env');
 const apiRoutes = require('./routes');
+const { MEDIA_ROUTE } = require('./services/photoStorage.service');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -34,6 +35,21 @@ app.use(
 );
 
 app.use(express.json({ limit: '1mb' }));
+
+// File foto produk: GET /media/products/<uuid>.jpg — publik (nama acak tidak
+// bisa ditebak) agar bisa dibuka Image.network tanpa header Authorization.
+// Nama file tidak pernah dipakai ulang, jadi aman di-cache selamanya.
+app.use(
+  MEDIA_ROUTE,
+  express.static(config.uploadsDir, {
+    index: false,
+    dotfiles: 'ignore',
+    redirect: false,
+    maxAge: '365d',
+    immutable: true,
+    setHeaders: (res) => res.set('X-Content-Type-Options', 'nosniff'),
+  }),
+);
 
 app.use('/api/v1', apiRoutes);
 

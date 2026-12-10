@@ -20,6 +20,7 @@ const movements = require('../repositories/stockMovement.repository');
 const { toInventoryItem, toCategory } = require('../mappers/product.mapper');
 const { toStockMovement } = require('../mappers/stockMovement.mapper');
 const { encodeCursor } = require('../utils/cursor');
+const photoStorage = require('./photoStorage.service');
 const { failValidation } = require('../utils/validation');
 const HttpError = require('../utils/httpError');
 const ErrorCodes = require('../constants/errorCodes');
@@ -180,10 +181,11 @@ async function updateProduct(id, input, userId) {
 
 /**
  * Soft delete: sisa stok dicatat sebagai movement `removed`, stok dinolkan,
- * deleted_at diisi. Riwayat & transaksi lama tetap utuh.
+ * deleted_at diisi, foto dilepas. Riwayat & transaksi lama tetap utuh.
+ * File foto dihapus SETELAH COMMIT (bila transaksi gagal, foto tetap ada).
  */
 async function deleteProduct(id, userId) {
-  await withTransaction(async (conn) => {
+  const oldPhotoPath = await withTransaction(async (conn) => {
     const current = await products.lockActiveById(conn, id);
     if (!current) throw productNotFound(id);
 
@@ -198,7 +200,50 @@ async function deleteProduct(id, userId) {
       note: NOTE_REMOVED,
     });
     await products.softDelete(conn, id, userId);
+    return current.photo_path;
   });
+  await photoStorage.deleteStoredPhoto(oldPhotoPath);
+}
+
+/**
+ * Mengganti foto (PhotoChange.replace di Flutter).
+ *
+ * Urutan menjaga database tidak pernah menunjuk file yang tidak ada:
+ *   1. tulis file baru ke disk;
+ *   2. transaksi: kunci produk, set photo_path baru;
+ *   3. COMMIT berhasil → hapus file lama;
+ *      gagal (mis. produk tidak ada) → hapus file baru, galat diteruskan.
+ *
+ * @param {{ buffer: Buffer, format: 'png'|'jpeg' }} photo sudah divalidasi
+ */
+async function replaceProductPhoto(id, { buffer, format }, userId) {
+  const newPath = await photoStorage.saveProductPhoto(buffer, format);
+  let oldPath;
+  try {
+    oldPath = await withTransaction(async (conn) => {
+      const current = await products.lockActiveById(conn, id);
+      if (!current) throw productNotFound(id);
+      await products.setPhotoPath(conn, id, newPath, userId);
+      return current.photo_path;
+    });
+  } catch (err) {
+    await photoStorage.deleteStoredPhoto(newPath);
+    throw err;
+  }
+  await photoStorage.deleteStoredPhoto(oldPath);
+  return getProduct(id);
+}
+
+/** Menghapus foto (PhotoChange.remove di Flutter). Idempoten: tanpa foto → tetap 200. */
+async function removeProductPhoto(id, userId) {
+  const oldPath = await withTransaction(async (conn) => {
+    const current = await products.lockActiveById(conn, id);
+    if (!current) throw productNotFound(id);
+    if (current.photo_path) await products.setPhotoPath(conn, id, null, userId);
+    return current.photo_path;
+  });
+  await photoStorage.deleteStoredPhoto(oldPath);
+  return getProduct(id);
 }
 
 /**
@@ -259,5 +304,7 @@ module.exports = {
   createProduct,
   updateProduct,
   deleteProduct,
+  replaceProductPhoto,
+  removeProductPhoto,
   adjustStock,
 };

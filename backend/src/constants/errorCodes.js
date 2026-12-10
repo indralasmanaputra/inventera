@@ -40,6 +40,12 @@ const ErrorCodes = Object.freeze({
   SALE_NOT_FOUND: 'SALE_NOT_FOUND', // 404 — error.id
   SALE_TOTAL_TOO_LARGE: 'SALE_TOTAL_TOO_LARGE', // 422 — total melampaui batas angka aman
   IDEMPOTENCY_KEY_CONFLICT: 'IDEMPOTENCY_KEY_CONFLICT', // 409 — Idempotency-Key dipakai ulang untuk isi keranjang berbeda
+
+  // Foto produk
+  PHOTO_REQUIRED: 'PHOTO_REQUIRED', // 422 — tidak ada file pada field "photo" (multipart/form-data)
+  PHOTO_TOO_LARGE: 'PHOTO_TOO_LARGE', // 413 — lebih dari 5 MB
+  PHOTO_UNSUPPORTED_FORMAT: 'PHOTO_UNSUPPORTED_FORMAT', // 415 — bukan PNG/JPEG (dicek dari isi file)
+  INVALID_MULTIPART: 'INVALID_MULTIPART', // 400 — form multipart rusak/tidak sesuai
 });
 
 module.exports = ErrorCodes;

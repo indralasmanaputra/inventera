@@ -11,8 +11,12 @@ logs/
 *.log
 npm-debug.log*
 
-# Upload foto produk (tahap berikutnya) — file pengguna, bukan kode
-uploads/
+# Upload foto produk — file pengguna (data), bukan kode.
+# Isi folder diabaikan, tetapi strukturnya tetap ada lewat .gitkeep.
+uploads/*
+!uploads/products/
+uploads/products/*
+!uploads/products/.gitkeep
 
 # OS / editor
 .DS_Store

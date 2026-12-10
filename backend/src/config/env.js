@@ -70,11 +70,42 @@ function corsOrigin() {
 }
 
 const nodeEnv = (process.env.NODE_ENV || 'development').trim();
+const port = integer('PORT', 3000, { max: 65535 });
+const BACKEND_ROOT = path.resolve(__dirname, '..', '..');
+
+/**
+ * URL publik server tanpa garis miring di akhir — dasar `photoUrl` yang
+ * dibuka Flutter dengan Image.network. Harus alamat yang DAPAT DIJANGKAU
+ * perangkat: emulator Android memakai http://10.0.2.2:<port>, HP fisik
+ * memakai IP LAN komputer, mis. http://192.168.1.10:<port>.
+ */
+function publicBaseUrl() {
+  const raw = (process.env.PUBLIC_BASE_URL || '').trim();
+  if (raw === '') return `http://localhost:${port}`;
+  let url;
+  try {
+    url = new URL(raw);
+  } catch {
+    url = null;
+  }
+  if (!url || !['http:', 'https:'].includes(url.protocol) || url.search || url.hash) {
+    throw new Error(`PUBLIC_BASE_URL harus URL http(s) tanpa query, mis. http://192.168.1.10:${port} (sekarang: "${raw}").`);
+  }
+  return raw.replace(/\/+$/, '');
+}
+
+/** Folder akar upload; relatif terhadap folder backend bila bukan path absolut. */
+function uploadsDir() {
+  const raw = (process.env.UPLOADS_DIR || '').trim();
+  return raw === '' ? path.join(BACKEND_ROOT, 'uploads') : path.resolve(BACKEND_ROOT, raw);
+}
 
 const config = Object.freeze({
   nodeEnv,
   isProduction: nodeEnv === 'production',
-  port: integer('PORT', 3000, { max: 65535 }),
+  port,
+  publicBaseUrl: publicBaseUrl(),
+  uploadsDir: uploadsDir(),
   corsOrigin: corsOrigin(),
   // Jumlah proxy tepercaya di depan server (0 = akses langsung). Penting agar
   // rate limit memakai IP klien asli, bukan IP proxy/load balancer.
