@@ -15,6 +15,9 @@ const errorHandler = require('./middleware/errorHandler');
 const app = express();
 
 app.disable('x-powered-by');
+// Dibutuhkan agar req.ip (dipakai rate limit) adalah IP klien asli bila
+// server berada di belakang proxy. 0 = akses langsung (bawaan).
+app.set('trust proxy', config.trustProxy);
 
 // CORS: dibutuhkan saat aplikasi dipratinjau lewat Flutter web.
 // Autentikasi nanti memakai header Authorization (bukan cookie), jadi

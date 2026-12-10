@@ -12,6 +12,8 @@ const dotenv = require('dotenv');
 dotenv.config({ path: path.resolve(__dirname, '..', '..', '.env'), quiet: true });
 
 const PASSWORD_PLACEHOLDER = 'GANTI_SENDIRI';
+const JWT_SECRET_PLACEHOLDER = 'GANTI_DENGAN_SECRET_ACAK_MIN_32_KARAKTER';
+const JWT_SECRET_MIN_LENGTH = 32;
 
 function required(name) {
   const value = process.env[name];
@@ -40,6 +42,23 @@ function boolean(name, fallback) {
   throw new Error(`Variabel lingkungan ${name} harus true/false (sekarang: "${raw}").`);
 }
 
+/**
+ * Secret penandatangan JWT (HS256). Wajib acak & panjang: siapa pun yang
+ * mengetahuinya dapat membuat token untuk user mana pun.
+ */
+function jwtSecret() {
+  const value = process.env.JWT_SECRET;
+  const howTo =
+    'Buat dengan: node -e "console.log(require(\'crypto\').randomBytes(48).toString(\'base64url\'))"';
+  if (value === undefined || value.trim() === '' || value.trim() === JWT_SECRET_PLACEHOLDER) {
+    throw new Error(`JWT_SECRET wajib diisi di backend/.env dengan string acak. ${howTo}`);
+  }
+  if (value.length < JWT_SECRET_MIN_LENGTH) {
+    throw new Error(`JWT_SECRET minimal ${JWT_SECRET_MIN_LENGTH} karakter (sekarang ${value.length}). ${howTo}`);
+  }
+  return value;
+}
+
 /** `*` → semua origin; selain itu daftar dipisah koma. */
 function corsOrigin() {
   const raw = (process.env.CORS_ORIGIN || '*').trim();
@@ -57,6 +76,19 @@ const config = Object.freeze({
   isProduction: nodeEnv === 'production',
   port: integer('PORT', 3000, { max: 65535 }),
   corsOrigin: corsOrigin(),
+  // Jumlah proxy tepercaya di depan server (0 = akses langsung). Penting agar
+  // rate limit memakai IP klien asli, bukan IP proxy/load balancer.
+  trustProxy: integer('TRUST_PROXY', 0, { min: 0, max: 10 }),
+  auth: Object.freeze({
+    jwtSecret: jwtSecret(),
+    accessTokenTtlSeconds: integer('JWT_ACCESS_TTL_MINUTES', 15, { max: 1440 }) * 60,
+    refreshTokenTtlSeconds: integer('REFRESH_TOKEN_TTL_DAYS', 1, { max: 365 }) * 86_400,
+    refreshTokenRememberTtlSeconds: integer('REFRESH_TOKEN_REMEMBER_TTL_DAYS', 30, { max: 365 }) * 86_400,
+    loginRateLimit: Object.freeze({
+      windowMs: integer('LOGIN_RATE_LIMIT_WINDOW_MINUTES', 15, { max: 1440 }) * 60_000,
+      maxFailedAttempts: integer('LOGIN_RATE_LIMIT_MAX', 10, { max: 1000 }),
+    }),
+  }),
   db: Object.freeze({
     host: required('DB_HOST'),
     port: integer('DB_PORT', 3306, { max: 65535 }),

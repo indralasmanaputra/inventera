@@ -78,9 +78,56 @@ function describeDbError(err) {
   }
 }
 
+/**
+ * Menjalankan [fn] di dalam satu transaksi pada satu koneksi.
+ * COMMIT bila [fn] selesai; ROLLBACK lalu galat diteruskan bila [fn] gagal.
+ *
+ * @template T
+ * @param {(conn: import('mysql2/promise').PoolConnection) => Promise<T>} fn
+ * @returns {Promise<T>}
+ */
+async function withTransaction(fn) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const result = await fn(conn);
+    await conn.commit();
+    return result;
+  } catch (err) {
+    try {
+      await conn.rollback();
+    } catch (rollbackErr) {
+      console.error('[db] ROLLBACK gagal:', rollbackErr.message);
+    }
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
+/** Kode galat mysql2 yang berarti database sedang tidak dapat dipakai. */
+const UNAVAILABLE_CODES = new Set([
+  'ECONNREFUSED',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'ETIMEDOUT',
+  'ECONNRESET',
+  'PROTOCOL_CONNECTION_LOST',
+  'ER_ACCESS_DENIED_ERROR',
+  'ER_BAD_DB_ERROR',
+  'ER_DBACCESS_DENIED_ERROR',
+  'PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED',
+  'ER_CON_COUNT_ERROR',
+]);
+
+/** `true` bila [err] adalah galat koneksi database (bukan galat query). */
+function isDbUnavailableError(err) {
+  return Boolean(err && UNAVAILABLE_CODES.has(err.code));
+}
+
 /** Menutup semua koneksi pool (dipakai saat shutdown). */
 async function closePool() {
   await pool.end();
 }
 
-module.exports = { pool, ping, describeDbError, closePool };
+module.exports = { pool, ping, withTransaction, describeDbError, isDbUnavailableError, closePool };
