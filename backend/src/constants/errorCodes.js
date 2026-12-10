@@ -32,6 +32,14 @@ const ErrorCodes = Object.freeze({
   BARCODE_DUPLICATE: 'BARCODE_DUPLICATE', // 409 — error.barcode
   INSUFFICIENT_STOCK: 'INSUFFICIENT_STOCK', // 409 — (InsufficientStockException) error.available
   STOCK_CONFLICT: 'STOCK_CONFLICT', // 409 — expectedStock ≠ stok sekarang; error.currentStock
+
+  // Penjualan (padanan exception Dart di kurung)
+  EMPTY_CART: 'EMPTY_CART', // 422 — (EmptyCartException)
+  SALE_ITEM_NOT_FOUND: 'SALE_ITEM_NOT_FOUND', // 409 — (SaleItemNotFoundException) error.itemId, error.itemName
+  SALE_INSUFFICIENT_STOCK: 'SALE_INSUFFICIENT_STOCK', // 409 — (SaleInsufficientStockException) error.itemId, itemName, requested, available
+  SALE_NOT_FOUND: 'SALE_NOT_FOUND', // 404 — error.id
+  SALE_TOTAL_TOO_LARGE: 'SALE_TOTAL_TOO_LARGE', // 422 — total melampaui batas angka aman
+  IDEMPOTENCY_KEY_CONFLICT: 'IDEMPOTENCY_KEY_CONFLICT', // 409 — Idempotency-Key dipakai ulang untuk isi keranjang berbeda
 });
 
 module.exports = ErrorCodes;

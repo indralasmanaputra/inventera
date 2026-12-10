@@ -169,4 +169,49 @@ async function softDelete(conn, id, userId) {
   );
 }
 
-module.exports = { findActiveById, lockActiveById, list, findActiveByCode, insert, update, setStock, softDelete };
+/**
+ * Mengunci SEMUA produk keranjang dalam satu query, urut id naik — urutan
+ * kunci yang sama di setiap checkout mencegah deadlock antar-checkout.
+ * Produk terhapus ikut diambil (deleted_at) agar namanya bisa dilaporkan.
+ *
+ * @param {string[]} ids sudah unik
+ */
+async function lockForSale(conn, ids) {
+  const placeholders = ids.map(() => '?').join(', ');
+  const [rows] = await conn.execute(
+    `SELECT id, name, sku, unit, stock, selling_price, purchase_price, deleted_at
+       FROM products
+      WHERE id IN (${placeholders})
+      ORDER BY id
+        FOR UPDATE`,
+    ids,
+  );
+  return rows;
+}
+
+/**
+ * Mengurangi stok hanya bila masih cukup (pertahanan lapis kedua di samping
+ * kunci FOR UPDATE dan CHECK). @returns {Promise<boolean>} `true` bila 1 baris berubah.
+ */
+async function decrementStock(conn, id, quantity, userId) {
+  const [result] = await conn.execute(
+    `UPDATE products
+        SET stock = stock - ?, updated_by = ?
+      WHERE id = ? AND deleted_at IS NULL AND stock >= ?`,
+    [quantity, userId, id, quantity],
+  );
+  return result.affectedRows === 1;
+}
+
+module.exports = {
+  findActiveById,
+  lockActiveById,
+  list,
+  findActiveByCode,
+  insert,
+  update,
+  setStock,
+  softDelete,
+  lockForSale,
+  decrementStock,
+};

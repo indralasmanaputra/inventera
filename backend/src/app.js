@@ -27,6 +27,8 @@ app.use(
     origin: config.corsOrigin,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+    // Header respons yang boleh dibaca JavaScript (Flutter web).
+    exposedHeaders: ['Idempotency-Replayed', 'Location', 'Retry-After'],
     maxAge: 600,
   }),
 );
