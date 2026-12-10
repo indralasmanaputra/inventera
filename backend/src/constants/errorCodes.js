@@ -25,6 +25,13 @@ const ErrorCodes = Object.freeze({
   AUTH_TOKEN_INVALID: 'AUTH_TOKEN_INVALID', // 401 — access token rusak/tanda tangan salah/user hilang
   AUTH_TOKEN_EXPIRED: 'AUTH_TOKEN_EXPIRED', // 401 — access token kedaluwarsa → panggil /auth/refresh
   AUTH_REFRESH_TOKEN_INVALID: 'AUTH_REFRESH_TOKEN_INVALID', // 401 — refresh token tidak ada/kedaluwarsa/di-revoke → login ulang
+
+  // Produk & stok (padanan exception Dart di kurung)
+  PRODUCT_NOT_FOUND: 'PRODUCT_NOT_FOUND', // 404 — (InventoryItemNotFoundException) error.id
+  SKU_DUPLICATE: 'SKU_DUPLICATE', // 409 — (DuplicateSkuException) error.sku
+  BARCODE_DUPLICATE: 'BARCODE_DUPLICATE', // 409 — error.barcode
+  INSUFFICIENT_STOCK: 'INSUFFICIENT_STOCK', // 409 — (InsufficientStockException) error.available
+  STOCK_CONFLICT: 'STOCK_CONFLICT', // 409 — expectedStock ≠ stok sekarang; error.currentStock
 });
 
 module.exports = ErrorCodes;

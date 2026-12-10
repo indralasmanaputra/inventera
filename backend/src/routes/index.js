@@ -8,10 +8,16 @@
 const { Router } = require('express');
 const healthRoutes = require('./health.routes');
 const authRoutes = require('./auth.routes');
+const categoriesRoutes = require('./categories.routes');
+const productsRoutes = require('./products.routes');
+const stockMovementsRoutes = require('./stockMovements.routes');
 
 const router = Router();
 
 router.use('/health', healthRoutes);
 router.use('/auth', authRoutes);
+router.use('/categories', categoriesRoutes);
+router.use('/products', productsRoutes);
+router.use('/stock-movements', stockMovementsRoutes);
 
 module.exports = router;

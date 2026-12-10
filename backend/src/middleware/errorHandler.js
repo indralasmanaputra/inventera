@@ -49,7 +49,7 @@ function errorHandler(err, req, res, next) {
   if (status < 500) {
     const code = (err && typeof err.code === 'string' && err.code) || 'BAD_REQUEST';
     const message = (err && err.message) || 'Permintaan tidak valid.';
-    return send(res, status, code, message, err && err.details);
+    return send(res, status, code, message, err && err.details, undefined, err && err.extra);
   }
 
   console.error(`[error] ${req.method} ${req.originalUrl}`, err);
@@ -57,8 +57,14 @@ function errorHandler(err, req, res, next) {
   return send(res, status, ErrorCodes.INTERNAL_ERROR, 'Terjadi kesalahan pada server.', undefined, detail);
 }
 
-function send(res, status, code, message, details, detail) {
+function send(res, status, code, message, details, detail, extra) {
   const error = { code, message };
+  // Data pendukung (mis. available) tidak boleh menimpa field baku.
+  if (extra && typeof extra === 'object') {
+    for (const [key, value] of Object.entries(extra)) {
+      if (!['code', 'message', 'details', 'detail'].includes(key)) error[key] = value;
+    }
+  }
   if (details !== undefined) error.details = details;
   if (detail !== undefined) error.detail = detail;
   return res.status(status).json({ status: 'error', error });
