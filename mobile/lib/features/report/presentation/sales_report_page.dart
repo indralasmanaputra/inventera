@@ -12,6 +12,7 @@ import 'report_labels.dart';
 import 'sales_report_labels.dart';
 import 'widgets/movement_total_card.dart';
 import 'widgets/report_period_pill.dart';
+import 'widgets/report_range_picker.dart';
 import 'widgets/recent_sales_card.dart';
 import 'widgets/sales_chart_card.dart';
 import 'widgets/sales_revenue_card.dart';
@@ -34,7 +35,25 @@ class SalesReportPage extends StatefulWidget {
 
 class _SalesReportPageState extends State<SalesReportPage> {
   ReportPeriod _period = ReportPeriod.last30Days;
-  late Future<SalesReportSummary> _summary = widget.repository.fetchSummary(_period);
+
+  /// Rentang "Pilih Tanggal"; bila ada, menggantikan [_period].
+  ReportDateRange? _range;
+
+  late Future<SalesReportSummary> _summary = _fetch();
+
+  /// `null` bila repository tidak mendukung rentang custom (chip disembunyikan).
+  CustomRangeSalesReportRepository? get _customRepo {
+    final repo = widget.repository;
+    return repo is CustomRangeSalesReportRepository ? repo : null;
+  }
+
+  Future<SalesReportSummary> _fetch() {
+    final range = _range;
+    final custom = _customRepo;
+    return range != null && custom != null
+        ? custom.fetchSummaryForRange(range)
+        : widget.repository.fetchSummary(_period);
+  }
 
   @override
   void initState() {
@@ -51,13 +70,22 @@ class _SalesReportPageState extends State<SalesReportPage> {
   /// FutureBuilder mempertahankan data lama selama memuat, jadi tidak berkedip.
   void _reload() {
     setState(() {
-      _summary = widget.repository.fetchSummary(_period);
+      _summary = _fetch();
     });
   }
 
   void _selectPeriod(ReportPeriod period) {
-    if (period == _period) return;
+    if (period == _period && _range == null) return;
     _period = period;
+    _range = null;
+    _reload();
+  }
+
+  /// Membuka pemilih tanggal; batal → pilihan sebelumnya tetap.
+  Future<void> _pickRange() async {
+    final range = await showReportDateRangePicker(context, initial: _range);
+    if (range == null || !mounted) return;
+    _range = range;
     _reload();
   }
 
@@ -70,7 +98,13 @@ class _SalesReportPageState extends State<SalesReportPage> {
           if (snapshot.hasError) return _ErrorView(onRetry: _reload);
           final summary = snapshot.data;
           if (summary == null) return const Center(child: CircularProgressIndicator());
-          return _SalesReportContent(summary: summary, period: _period, onPeriodSelected: _selectPeriod);
+          return _SalesReportContent(
+            summary: summary,
+            period: _period,
+            customSelected: _range != null,
+            onPeriodSelected: _selectPeriod,
+            onPickRange: _customRepo == null ? null : _pickRange,
+          );
         },
       ),
     );
@@ -78,13 +112,25 @@ class _SalesReportPageState extends State<SalesReportPage> {
 }
 
 class _SalesReportContent extends StatelessWidget {
-  const _SalesReportContent({required this.summary, required this.period, required this.onPeriodSelected});
+  const _SalesReportContent({
+    required this.summary,
+    required this.period,
+    required this.customSelected,
+    required this.onPeriodSelected,
+    required this.onPickRange,
+  });
 
   final SalesReportSummary summary;
 
   /// Periode terpilih (bisa lebih baru dari [summary] selama memuat).
   final ReportPeriod period;
+
+  /// Chip "Pilih Tanggal" yang terpilih.
+  final bool customSelected;
   final ValueChanged<ReportPeriod> onPeriodSelected;
+
+  /// `null` = rentang custom tidak didukung; chip-nya tidak ditampilkan.
+  final VoidCallback? onPickRange;
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +158,12 @@ class _SalesReportContent extends StatelessWidget {
                 subtitle: 'Ringkasan omzet & transaksi',
                 trailing: ReportPeriodPill(
                   key: const Key('sales-report-period-range'),
-                  label: ReportLabels.periodRange(summary.period, summary.start, summary.end),
+                  label: ReportLabels.rangeOf(
+                    period: summary.period,
+                    start: summary.start,
+                    end: summary.end,
+                    customRange: summary.customRange,
+                  ),
                 ),
               ),
             ),
@@ -130,9 +181,10 @@ class _SalesReportContent extends StatelessWidget {
                       message: 'Data demo — laporan dihitung dari transaksi yang tersimpan di memori aplikasi.',
                     ),
                   FilterChipRow(
-                    labels: [for (final p in periods) p.label],
-                    selectedIndex: periods.indexOf(period),
-                    onSelected: (i) => onPeriodSelected(periods[i]),
+                    labels: [for (final p in periods) p.label, if (onPickRange != null) ReportLabels.customChip],
+                    selectedIndex: customSelected ? periods.length : periods.indexOf(period),
+                    // Chip "Pilih Tanggal" selalu membuka pemilih, juga saat sudah terpilih.
+                    onSelected: (i) => i < periods.length ? onPeriodSelected(periods[i]) : onPickRange?.call(),
                   ),
                   SalesRevenueCard(
                     value: AppFormatters.rupiah(summary.revenue),
@@ -207,7 +259,7 @@ class _TransactionTotals extends StatelessWidget {
               key: const Key('sales-report-transactions'),
               label: 'Jumlah Transaksi',
               value: AppFormatters.number(summary.transactionCount),
-              caption: SalesReportLabels.periodCaption(summary.period),
+              caption: SalesReportLabels.captionFor(summary),
             ),
           ),
           Expanded(

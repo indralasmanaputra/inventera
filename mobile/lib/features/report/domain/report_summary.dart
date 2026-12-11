@@ -7,6 +7,9 @@ library;
 import 'package:flutter/foundation.dart';
 
 import '../../inventory/domain/inventory_item.dart';
+import 'report_date_range.dart';
+
+export 'report_date_range.dart';
 
 /// Periode laporan, urut sesuai pil di referensi (30 Hari terpilih bawaan).
 enum ReportPeriod {
@@ -69,12 +72,17 @@ class ReportSummary {
     required this.inventoryValue,
     required this.valueTrend,
     required this.lowStockItems,
+    this.customRange,
   });
 
   /// `true` bila data berasal dari contoh lokal, bukan server.
   final bool isDemo;
 
+  /// Periode tetap. Diabaikan bila [customRange] ada.
   final ReportPeriod period;
+
+  /// Rentang "Pilih Tanggal"; `null` = memakai [period].
+  final ReportDateRange? customRange;
   final DateTime start;
   final DateTime end;
 
@@ -112,4 +120,13 @@ abstract interface class ReportRepository {
   Listenable get changes;
 
   Future<ReportSummary> fetchSummary(ReportPeriod period);
+}
+
+/// Kemampuan opsional: laporan untuk rentang tanggal pilihan pengguna.
+///
+/// Terpisah dari [ReportRepository] agar implementasi lain (mis. palsu di
+/// pengujian) tetap valid; halaman hanya menampilkan "Pilih Tanggal" bila
+/// repository-nya mendukung.
+abstract interface class CustomRangeReportRepository implements ReportRepository {
+  Future<ReportSummary> fetchSummaryForRange(ReportDateRange range);
 }

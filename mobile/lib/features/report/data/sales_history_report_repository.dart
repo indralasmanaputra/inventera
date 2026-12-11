@@ -14,7 +14,10 @@ import '../domain/sales_report_summary.dart';
 /// - Grafik: per hari (7 Hari, 30 Hari, Bulan Ini) atau per bulan (Tahun Ini);
 ///   hari/bulan tanpa transaksi tetap ada dengan nilai 0.
 /// - Tidak ada data contoh: riwayat kosong menghasilkan laporan bernilai nol.
-class SalesHistoryReportRepository implements SalesReportRepository {
+/// - Rentang "Pilih Tanggal" ([fetchSummaryForRange]): 00.00 tanggal mulai s.d.
+///   akhir hari tanggal sampai; grafik per hari sampai [maxDailyBucketDays]
+///   hari, lebih panjang dari itu per bulan.
+class SalesHistoryReportRepository implements CustomRangeSalesReportRepository {
   const SalesHistoryReportRepository({
     required this.sales,
     this.clock = DateTime.now,
@@ -30,10 +33,37 @@ class SalesHistoryReportRepository implements SalesReportRepository {
   @override
   Listenable get changes => sales.changes;
 
+  /// Rentang custom terpanjang yang grafiknya masih per hari (±2 bulan).
+  static const int maxDailyBucketDays = 62;
+
   @override
-  Future<SalesReportSummary> fetchSummary(ReportPeriod period) async {
+  Future<SalesReportSummary> fetchSummary(ReportPeriod period) {
     final now = clock();
-    final start = period.startFrom(now);
+    return _summarize(
+      period: period,
+      start: period.startFrom(now),
+      end: now,
+      unit: period == ReportPeriod.thisYear ? SalesBucketUnit.month : SalesBucketUnit.day,
+    );
+  }
+
+  @override
+  Future<SalesReportSummary> fetchSummaryForRange(ReportDateRange range) => _summarize(
+    // `period` tidak dipakai saat [customRange] ada; diisi nilai bawaan halaman.
+    period: ReportPeriod.last30Days,
+    customRange: range,
+    start: range.startBound,
+    end: range.endBound,
+    unit: range.dayCount <= maxDailyBucketDays ? SalesBucketUnit.day : SalesBucketUnit.month,
+  );
+
+  Future<SalesReportSummary> _summarize({
+    required ReportPeriod period,
+    required DateTime start,
+    required DateTime end,
+    required SalesBucketUnit unit,
+    ReportDateRange? customRange,
+  }) async {
     final all = await sales.fetchSales();
 
     // Terbaru lebih dulu. List.sort tidak stabil, jadi urutan dari repository
@@ -42,40 +72,42 @@ class SalesHistoryReportRepository implements SalesReportRepository {
     final inPeriod =
         [
           for (final s in all)
-            if (!s.time.isBefore(start) && !s.time.isAfter(now)) s,
+            if (!s.time.isBefore(start) && !s.time.isAfter(end)) s,
         ]..sort((a, b) {
           final byTime = b.time.compareTo(a.time);
           return byTime != 0 ? byTime : order[a.id]!.compareTo(order[b.id]!);
         });
 
-    final unit = period == ReportPeriod.thisYear ? SalesBucketUnit.month : SalesBucketUnit.day;
-
     return SalesReportSummary(
       isDemo: sales.isDemo,
       period: period,
+      customRange: customRange,
       start: start,
-      end: now,
+      end: end,
       revenue: inPeriod.fold(0, (sum, s) => sum + s.total),
       transactionCount: inPeriod.length,
       itemsSold: inPeriod.fold(0, (sum, s) => sum + s.totalQuantity),
       bucketUnit: unit,
-      buckets: _buckets(inPeriod, start, now, unit),
+      buckets: _buckets(inPeriod, start, end, unit),
       topProducts: _topProducts(inPeriod),
       recentSales: List.unmodifiable(inPeriod.take(recentSaleLimit)),
     );
   }
 
-  /// Semua hari/bulan dari [start] s.d. [now], terlama lebih dulu.
-  static List<SalesBucket> _buckets(List<Sale> sales, DateTime start, DateTime now, SalesBucketUnit unit) {
-    // Konstruktor tanggal (bukan `add(Duration)`) agar tetap pukul 00.00 lintas bulan.
+  /// Semua hari/bulan dari [start] s.d. [end], terlama lebih dulu.
+  static List<SalesBucket> _buckets(List<Sale> sales, DateTime start, DateTime end, SalesBucketUnit unit) {
+    // Konstruktor tanggal (bukan `add(Duration)`) agar tetap pukul 00.00 lintas
+    // bulan; bulan ke-13 otomatis menjadi Januari tahun berikutnya.
     final starts = <DateTime>[];
     if (unit == SalesBucketUnit.month) {
-      for (var m = start.month; m <= now.month; m++) {
-        starts.add(DateTime(start.year, m));
+      final last = DateTime(end.year, end.month);
+      for (var m = DateTime(start.year, start.month); !m.isAfter(last); m = DateTime(m.year, m.month + 1)) {
+        starts.add(m);
       }
     } else {
-      final today = DateTime(now.year, now.month, now.day);
-      for (var d = start; !d.isAfter(today); d = DateTime(d.year, d.month, d.day + 1)) {
+      final lastDay = DateTime(end.year, end.month, end.day);
+      final firstDay = DateTime(start.year, start.month, start.day);
+      for (var d = firstDay; !d.isAfter(lastDay); d = DateTime(d.year, d.month, d.day + 1)) {
         starts.add(d);
       }
     }

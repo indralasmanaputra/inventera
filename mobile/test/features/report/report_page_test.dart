@@ -46,7 +46,7 @@ void main() {
 
     // Pil periode: 30 Hari terpilih bawaan.
     final chips = tester.widgetList<AppFilterChip>(find.byType(AppFilterChip)).toList();
-    expect(chips.map((c) => c.label), ['30 Hari', '7 Hari', 'Bulan Ini', 'Tahun Ini']);
+    expect(chips.map((c) => c.label), ['30 Hari', '7 Hari', 'Bulan Ini', 'Tahun Ini', 'Pilih Tanggal']);
     expect(chips.where((c) => c.selected).single.label, '30 Hari');
     await _expectRange(tester, '26 Okt – 24 Nov');
 

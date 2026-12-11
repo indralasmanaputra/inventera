@@ -79,17 +79,22 @@ class SalesReportSummary {
     required this.buckets,
     required this.topProducts,
     required this.recentSales,
+    this.customRange,
   });
 
   /// `true` bila data berasal dari penyimpanan lokal, bukan server.
   final bool isDemo;
 
+  /// Periode tetap. Diabaikan bila [customRange] ada.
   final ReportPeriod period;
 
-  /// Awal periode (pukul 00.00), dari [ReportPeriod.startFrom].
+  /// Rentang "Pilih Tanggal"; `null` = memakai [period].
+  final ReportDateRange? customRange;
+
+  /// Awal periode (pukul 00.00), dari [ReportPeriod.startFrom] atau [customRange].
   final DateTime start;
 
-  /// Akhir periode = waktu laporan dibuat.
+  /// Akhir periode = waktu laporan dibuat, atau akhir hari [ReportDateRange.end].
   final DateTime end;
 
   /// Total omzet: Σ total transaksi dalam periode (Rupiah, dari snapshot).
@@ -125,4 +130,10 @@ abstract interface class SalesReportRepository {
   Listenable get changes;
 
   Future<SalesReportSummary> fetchSummary(ReportPeriod period);
+}
+
+/// Kemampuan opsional: Laporan Penjualan untuk rentang tanggal pilihan pengguna
+/// (lihat [CustomRangeReportRepository]).
+abstract interface class CustomRangeSalesReportRepository implements SalesReportRepository {
+  Future<SalesReportSummary> fetchSummaryForRange(ReportDateRange range);
 }

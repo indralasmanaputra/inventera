@@ -18,6 +18,13 @@ abstract final class SalesReportLabels {
     ReportPeriod.thisYear => 'Tahun ini',
   };
 
+  /// Keterangan kartu transaksi untuk [summary]: [periodCaption], atau
+  /// `Rentang 10 hari` untuk rentang "Pilih Tanggal".
+  static String captionFor(SalesReportSummary summary) {
+    final range = summary.customRange;
+    return range == null ? periodCaption(summary.period) : 'Rentang ${AppFormatters.number(range.dayCount)} hari';
+  }
+
   /// Keterangan kartu omzet: `Rata-rata Rp 526.833 per transaksi`.
   static String averageCaption(SalesReportSummary summary) => summary.isEmpty
       ? 'Belum ada transaksi pada periode ini'
@@ -107,7 +114,7 @@ abstract final class SalesReportLabels {
   static String chartSemantics(SalesReportSummary summary) {
     final unit = summary.bucketUnit;
     final what = unit == SalesBucketUnit.day ? 'per hari' : 'per bulan';
-    final caption = periodCaption(summary.period);
+    final caption = captionFor(summary);
     final period = '${caption[0].toLowerCase()}${caption.substring(1)}';
     final head = 'Grafik omzet $what, $period';
     // "Belum ada transaksi" hanya bila memang tidak ada transaksi. Harga jual

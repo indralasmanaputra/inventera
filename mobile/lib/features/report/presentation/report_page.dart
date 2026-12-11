@@ -11,6 +11,7 @@ import 'report_labels.dart';
 import 'widgets/inventory_value_card.dart';
 import 'widgets/low_stock_report_card.dart';
 import 'widgets/movement_total_card.dart';
+import 'widgets/report_range_picker.dart';
 
 /// Laporan Stok — diterjemahkan dari `design-reference/laporan_inventera/code.html`.
 ///
@@ -29,7 +30,25 @@ class ReportPage extends StatefulWidget {
 
 class _ReportPageState extends State<ReportPage> {
   ReportPeriod _period = ReportPeriod.last30Days;
-  late Future<ReportSummary> _summary = widget.repository.fetchSummary(_period);
+
+  /// Rentang "Pilih Tanggal"; bila ada, menggantikan [_period].
+  ReportDateRange? _range;
+
+  late Future<ReportSummary> _summary = _fetch();
+
+  /// `null` bila repository tidak mendukung rentang custom (chip disembunyikan).
+  CustomRangeReportRepository? get _customRepo {
+    final repo = widget.repository;
+    return repo is CustomRangeReportRepository ? repo : null;
+  }
+
+  Future<ReportSummary> _fetch() {
+    final range = _range;
+    final custom = _customRepo;
+    return range != null && custom != null
+        ? custom.fetchSummaryForRange(range)
+        : widget.repository.fetchSummary(_period);
+  }
 
   @override
   void initState() {
@@ -46,13 +65,22 @@ class _ReportPageState extends State<ReportPage> {
   /// FutureBuilder mempertahankan data lama selama memuat, jadi tidak berkedip.
   void _reload() {
     setState(() {
-      _summary = widget.repository.fetchSummary(_period);
+      _summary = _fetch();
     });
   }
 
   void _selectPeriod(ReportPeriod period) {
-    if (period == _period) return;
+    if (period == _period && _range == null) return;
     _period = period;
+    _range = null;
+    _reload();
+  }
+
+  /// Membuka pemilih tanggal; batal → pilihan sebelumnya tetap.
+  Future<void> _pickRange() async {
+    final range = await showReportDateRangePicker(context, initial: _range);
+    if (range == null || !mounted) return;
+    _range = range;
     _reload();
   }
 
@@ -65,7 +93,13 @@ class _ReportPageState extends State<ReportPage> {
           if (snapshot.hasError) return _ErrorView(onRetry: _reload);
           final summary = snapshot.data;
           if (summary == null) return const Center(child: CircularProgressIndicator());
-          return _ReportContent(summary: summary, period: _period, onPeriodSelected: _selectPeriod);
+          return _ReportContent(
+            summary: summary,
+            period: _period,
+            customSelected: _range != null,
+            onPeriodSelected: _selectPeriod,
+            onPickRange: _customRepo == null ? null : _pickRange,
+          );
         },
       ),
     );
@@ -73,13 +107,25 @@ class _ReportPageState extends State<ReportPage> {
 }
 
 class _ReportContent extends StatelessWidget {
-  const _ReportContent({required this.summary, required this.period, required this.onPeriodSelected});
+  const _ReportContent({
+    required this.summary,
+    required this.period,
+    required this.customSelected,
+    required this.onPeriodSelected,
+    required this.onPickRange,
+  });
 
   final ReportSummary summary;
 
   /// Periode terpilih (bisa lebih baru dari [summary] selama memuat).
   final ReportPeriod period;
+
+  /// Chip "Pilih Tanggal" yang terpilih.
+  final bool customSelected;
   final ValueChanged<ReportPeriod> onPeriodSelected;
+
+  /// `null` = rentang custom tidak didukung; chip-nya tidak ditampilkan.
+  final VoidCallback? onPickRange;
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +158,14 @@ class _ReportContent extends StatelessWidget {
               child: AppLargeHeader(
                 title: 'Laporan Stok',
                 subtitle: 'Ringkasan pergerakan & valuasi aset',
-                trailing: _PeriodRangePill(label: ReportLabels.periodRange(summary.period, summary.start, summary.end)),
+                trailing: _PeriodRangePill(
+                  label: ReportLabels.rangeOf(
+                    period: summary.period,
+                    start: summary.start,
+                    end: summary.end,
+                    customRange: summary.customRange,
+                  ),
+                ),
               ),
             ),
             Padding(
@@ -129,9 +182,10 @@ class _ReportContent extends StatelessWidget {
                       message: 'Data demo — laporan dihitung dari data contoh di memori aplikasi.',
                     ),
                   FilterChipRow(
-                    labels: [for (final p in periods) p.label],
-                    selectedIndex: periods.indexOf(period),
-                    onSelected: (i) => onPeriodSelected(periods[i]),
+                    labels: [for (final p in periods) p.label, if (onPickRange != null) ReportLabels.customChip],
+                    selectedIndex: customSelected ? periods.length : periods.indexOf(period),
+                    // Chip "Pilih Tanggal" selalu membuka pemilih, juga saat sudah terpilih.
+                    onSelected: (i) => i < periods.length ? onPeriodSelected(periods[i]) : onPickRange?.call(),
                   ),
                   _MovementTotals(summary: summary),
                   if (wide)

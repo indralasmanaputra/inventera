@@ -15,7 +15,11 @@ import '../domain/report_summary.dart';
 /// - Tren nilai: ESTIMASI per akhir minggu. Stok tiap barang yang masih ada
 ///   direkonstruksi mundur (stok sekarang − pergerakan setelah titik waktu),
 ///   dibatasi minimal 0, lalu dikalikan harga beli saat ini.
-class InventoryReportRepository implements ReportRepository {
+///
+/// Rentang "Pilih Tanggal" ([fetchSummaryForRange]) hanya memengaruhi total
+/// masuk/keluar; nilai inventaris & trennya selalu kondisi sekarang, sama
+/// seperti pada periode tetap.
+class InventoryReportRepository implements CustomRangeReportRepository {
   const InventoryReportRepository({required this.inventory, this.clock = DateTime.now, this.trendWeeks = 4});
 
   final InventoryRepository inventory;
@@ -28,15 +32,34 @@ class InventoryReportRepository implements ReportRepository {
   Listenable get changes => inventory.changes;
 
   @override
-  Future<ReportSummary> fetchSummary(ReportPeriod period) async {
+  Future<ReportSummary> fetchSummary(ReportPeriod period) {
     final now = clock();
-    final start = period.startFrom(now);
+    return _summarize(period: period, start: period.startFrom(now), end: now, now: now);
+  }
+
+  @override
+  Future<ReportSummary> fetchSummaryForRange(ReportDateRange range) => _summarize(
+    // `period` tidak dipakai saat [customRange] ada; diisi nilai bawaan halaman.
+    period: ReportPeriod.last30Days,
+    customRange: range,
+    start: range.startBound,
+    end: range.endBound,
+    now: clock(),
+  );
+
+  Future<ReportSummary> _summarize({
+    required ReportPeriod period,
+    required DateTime start,
+    required DateTime end,
+    required DateTime now,
+    ReportDateRange? customRange,
+  }) async {
     final items = await inventory.fetchItems();
     final movements = await inventory.fetchMovements();
 
     var inQty = 0, inCount = 0, outQty = 0, outCount = 0;
     for (final m in movements) {
-      if (m.time.isBefore(start) || m.time.isAfter(now)) continue;
+      if (m.time.isBefore(start) || m.time.isAfter(end)) continue;
       if (m.isIncoming) {
         inQty += m.quantity;
         inCount++;
@@ -49,8 +72,9 @@ class InventoryReportRepository implements ReportRepository {
     return ReportSummary(
       isDemo: inventory.isDemo,
       period: period,
+      customRange: customRange,
       start: start,
-      end: now,
+      end: end,
       inbound: MovementTotal(quantity: inQty, transactionCount: inCount),
       outbound: MovementTotal(quantity: outQty, transactionCount: outCount),
       inventoryValue: _valueOf(items, const {}),

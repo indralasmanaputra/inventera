@@ -148,7 +148,7 @@ void main() {
           find.descendant(of: find.byType(SalesReportPage), matching: find.byType(AppFilterChip)),
         )
         .toList();
-    expect(chips.map((c) => c.label), ['30 Hari', '7 Hari', 'Bulan Ini', 'Tahun Ini']);
+    expect(chips.map((c) => c.label), ['30 Hari', '7 Hari', 'Bulan Ini', 'Tahun Ini', 'Pilih Tanggal']);
     expect(chips.where((c) => c.selected).single.label, '30 Hari');
 
     for (final (label, range, caption) in const [

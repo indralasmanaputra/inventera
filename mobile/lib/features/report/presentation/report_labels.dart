@@ -21,6 +21,27 @@ abstract final class ReportLabels {
     };
   }
 
+  /// Label chip rentang tanggal custom.
+  static const String customChip = 'Pilih Tanggal';
+
+  /// Rentang "Pilih Tanggal": `1 Des – 10 Des 2026`, satu hari `5 Des 2026`,
+  /// lintas tahun `28 Des 2025 – 3 Jan 2026`.
+  static String customRange(ReportDateRange range) {
+    final start = range.start;
+    final end = range.end;
+    if (start == end) return AppFormatters.date(end);
+    if (start.year != end.year) return '${AppFormatters.date(start)} – ${AppFormatters.date(end)}';
+    return '${start.day} ${AppFormatters.monthShort(start.month)} – ${AppFormatters.date(end)}';
+  }
+
+  /// Label pil header: [customRange] bila ada, selain itu [periodRange].
+  static String rangeOf({
+    required ReportPeriod period,
+    required DateTime start,
+    required DateTime end,
+    ReportDateRange? customRange,
+  }) => customRange != null ? ReportLabels.customRange(customRange) : periodRange(period, start, end);
+
   /// `8.43` → `+8,4%`, `-11.03` → `-11,0%`, `0` → `0,0%`.
   static String percentChange(double percent) {
     final rounded = double.parse(percent.toStringAsFixed(1));
