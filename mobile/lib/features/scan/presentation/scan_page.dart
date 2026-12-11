@@ -24,10 +24,14 @@ import 'widgets/scanned_code_panel.dart';
 ///
 /// Kamera dibuat dari [cameraFactory] saat halaman dibuka dan dibuang saat
 /// halaman ditutup.
+///
+/// Dengan [lookup], kode dicocokkan dengan data inventaris dan barang yang
+/// cocok dapat dibuka di Detail.
 class ScanPage extends StatefulWidget {
-  const ScanPage({super.key, required this.cameraFactory});
+  const ScanPage({super.key, required this.cameraFactory, this.lookup});
 
   final ScanCameraFactory cameraFactory;
+  final InventoryCodeLookup? lookup;
 
   @override
   State<ScanPage> createState() => _ScanPageState();
@@ -149,7 +153,12 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
                     key: _panelKey,
                     child: _result == null
                         ? ManualCodePanel(onSubmitted: (code) => _showResult(ScannedCode(code, ScanSource.manual)))
-                        : ScannedCodePanel(code: _result!, onScanAgain: _scanAgain),
+                        : ScannedCodePanel(
+                            code: _result!,
+                            onScanAgain: _scanAgain,
+                            lookup: widget.lookup,
+                            onOpenItem: (item) => context.push(AppRoutes.itemDetail(item.id)),
+                          ),
                   );
                   if (constraints.maxHeight >= _fixedLayoutMinHeight) {
                     // Cukup ruang (potret): header & panel selalu utuh; area kamera

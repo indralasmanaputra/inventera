@@ -2,22 +2,54 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../../core/theme/theme.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/widgets.dart';
+import '../../../inventory/domain/inventory_item.dart';
 import '../../domain/scanned_code.dart';
+
+/// Mencari barang berdasarkan barcode/SKU; `null` bila tidak ada.
+typedef InventoryCodeLookup = Future<InventoryItem?> Function(String code);
 
 /// Panel hasil: kode yang terbaca (mono) beserta asalnya, dan "Pindai Lagi".
 ///
-/// Pencocokan kode dengan data Inventaris belum dilakukan di versi ini.
-class ScannedCodePanel extends StatelessWidget {
-  const ScannedCodePanel({super.key, required this.code, required this.onScanAgain});
+/// - Dengan [lookup] (data server): barang yang cocok ditampilkan beserta
+///   tombol "Lihat Detail" ([onOpenItem]); bila tidak ada, pesan "tidak ditemukan".
+/// - Tanpa [lookup] (mode demo): pencocokan belum tersedia.
+class ScannedCodePanel extends StatefulWidget {
+  const ScannedCodePanel({super.key, required this.code, required this.onScanAgain, this.lookup, this.onOpenItem});
 
   final ScannedCode code;
   final VoidCallback onScanAgain;
+  final InventoryCodeLookup? lookup;
+  final ValueChanged<InventoryItem>? onOpenItem;
 
   static const String matchingUnavailable = 'Pencocokan dengan data inventaris belum tersedia di versi ini.';
+  static const String notFound = 'Tidak ada barang dengan barcode/SKU ini di inventaris.';
+
+  @override
+  State<ScannedCodePanel> createState() => _ScannedCodePanelState();
+}
+
+class _ScannedCodePanelState extends State<ScannedCodePanel> {
+  Future<InventoryItem?>? _match;
+
+  @override
+  void initState() {
+    super.initState();
+    _startLookup();
+  }
+
+  @override
+  void didUpdateWidget(ScannedCodePanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.code.value != widget.code.value || oldWidget.lookup != widget.lookup) _startLookup();
+  }
+
+  void _startLookup() => _match = widget.lookup?.call(widget.code.value);
 
   @override
   Widget build(BuildContext context) {
+    final code = widget.code;
     final muted = AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -52,9 +84,57 @@ class ScannedCodePanel extends StatelessWidget {
             style: AppTypography.monoSm.copyWith(color: AppColors.onSurface),
           ),
         ),
-        Text(matchingUnavailable, style: muted),
-        AppButton(label: 'Pindai Lagi', icon: Symbols.qr_code_scanner, onPressed: onScanAgain, expand: true),
+        if (_match == null) Text(ScannedCodePanel.matchingUnavailable, style: muted) else _buildMatch(muted),
+        AppButton(label: 'Pindai Lagi', icon: Symbols.qr_code_scanner, onPressed: widget.onScanAgain, expand: true),
       ],
+    );
+  }
+
+  Widget _buildMatch(TextStyle muted) {
+    return FutureBuilder<InventoryItem?>(
+      future: _match,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return Row(
+            key: const Key('scan-lookup-loading'),
+            spacing: AppSpacing.sm,
+            children: [
+              const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+              Text('Mencari barang...', style: muted),
+            ],
+          );
+        }
+        if (snapshot.hasError) return InlineMessage(message: snapshot.error.toString());
+        final item = snapshot.data;
+        if (item == null) {
+          return const InlineMessage(
+            key: Key('scan-lookup-not-found'),
+            message: ScannedCodePanel.notFound,
+            tone: AppTone.warning,
+            icon: Symbols.info,
+          );
+        }
+        return Column(
+          key: const Key('scan-lookup-match'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.sm,
+          children: [
+            Text(item.name, style: AppTypography.titleSm, maxLines: 2, overflow: TextOverflow.ellipsis),
+            Text(
+              '${item.sku} • Stok ${AppFormatters.quantity(item.stock, item.unit)}',
+              style: AppTypography.bodySm.tabular.copyWith(color: AppColors.onSurfaceVariant),
+            ),
+            if (widget.onOpenItem != null)
+              AppButton(
+                label: 'Lihat Detail',
+                icon: Symbols.inventory_2,
+                variant: AppButtonVariant.secondary,
+                onPressed: () => widget.onOpenItem!(item),
+                expand: true,
+              ),
+          ],
+        );
+      },
     );
   }
 }

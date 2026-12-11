@@ -9,12 +9,21 @@ import '../../../../shared/widgets/widgets.dart';
 /// Foto barang dengan placeholder bila belum ada foto.
 ///
 /// Prioritas sumber: [photoBytes] (foto unggahan, bila tidak kosong) →
-/// [path] (aset barang demo) → placeholder. Bytes yang gagal dibaca juga
-/// menampilkan placeholder. Tidak memakai file lokal, jadi sama di web dan Android.
+/// [photoUrl] (foto di server) → [path] (aset barang demo) → placeholder.
+/// Foto yang gagal dibaca/diunduh juga menampilkan placeholder. Tidak memakai
+/// file lokal, jadi sama di web dan Android.
 ///
 /// [width] `null` = selebar induk (foto besar di Detail dan form).
 class ItemPhoto extends StatelessWidget {
-  const ItemPhoto({super.key, required this.path, this.width, required this.height, this.iconSize, this.photoBytes});
+  const ItemPhoto({
+    super.key,
+    required this.path,
+    this.width,
+    required this.height,
+    this.iconSize,
+    this.photoBytes,
+    this.photoUrl,
+  });
 
   /// Path aset (barang demo).
   final String? path;
@@ -24,6 +33,9 @@ class ItemPhoto extends StatelessWidget {
 
   /// Foto unggahan di memori; diutamakan di atas [path].
   final Uint8List? photoBytes;
+
+  /// URL foto di server (`Image.network`); di bawah [photoBytes], di atas [path].
+  final String? photoUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -41,8 +53,9 @@ class ItemPhoto extends StatelessWidget {
     );
     final bytes = photoBytes;
     final hasBytes = bytes != null && bytes.isNotEmpty;
+    final url = photoUrl;
     final asset = path;
-    if (!hasBytes && asset == null) return ClipRRect(borderRadius: AppRadius.mdAll, child: placeholder);
+    if (!hasBytes && url == null && asset == null) return ClipRRect(borderRadius: AppRadius.mdAll, child: placeholder);
 
     final dpr = MediaQuery.devicePixelRatioOf(context);
 
@@ -61,6 +74,19 @@ class ItemPhoto extends StatelessWidget {
           fit: BoxFit.cover,
           excludeFromSemantics: true,
           // Data rusak/bukan gambar → placeholder, bukan crash.
+          errorBuilder: (_, _, _) => placeholder,
+        );
+      }
+      if (url != null) {
+        return Image.network(
+          url,
+          key: const Key('item-photo-network'),
+          width: width ?? double.infinity,
+          height: height,
+          cacheWidth: cacheWidth,
+          fit: BoxFit.cover,
+          excludeFromSemantics: true,
+          // Server tidak terjangkau / file hilang → placeholder.
           errorBuilder: (_, _, _) => placeholder,
         );
       }

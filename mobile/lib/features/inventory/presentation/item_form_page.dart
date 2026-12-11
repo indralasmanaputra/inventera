@@ -83,6 +83,10 @@ class _ItemFormPageState extends State<ItemFormPage> {
   /// Foto yang tampil di pratinjau: foto baru → (kecuali dihapus) foto tersimpan.
   Uint8List? get _shownPhotoBytes => _pickedPhoto ?? (_photoRemoved ? null : _original?.photoBytes);
   String? get _shownPhotoAsset => (_pickedPhoto != null || _photoRemoved) ? null : _original?.imagePath;
+  String? get _shownPhotoUrl => (_pickedPhoto != null || _photoRemoved) ? null : _original?.photoUrl;
+
+  /// Galat saat memuat data form (mis. server tidak terjangkau).
+  String? _loadError;
 
   /// Perubahan foto yang dikirim ke repository (kontrak F1).
   PhotoChange get _photoChange {
@@ -114,9 +118,25 @@ class _ItemFormPageState extends State<ItemFormPage> {
   }
 
   Future<void> _init() async {
-    final items = await widget.repository.fetchItems();
+    final repository = widget.repository;
+    List<InventoryItem> items;
+    List<String>? serverCategories;
     InventoryItem? item;
-    if (widget.isEdit) item = await widget.repository.fetchItem(widget.itemId!);
+    try {
+      items = await repository.fetchItems();
+      // Server: kategori resmi dari GET /categories (nama lain akan ditolak server).
+      if (repository is InventoryCatalog) {
+        serverCategories = await (repository as InventoryCatalog).fetchCategories();
+      }
+      if (widget.isEdit) item = await repository.fetchItem(widget.itemId!);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = e.toString();
+        _loading = false;
+      });
+      return;
+    }
     if (!mounted) return;
 
     List<String> merge(List<String> base, Iterable<String> extra) => [
@@ -124,8 +144,12 @@ class _ItemFormPageState extends State<ItemFormPage> {
       for (final e in extra.toSet())
         if (!base.contains(e)) e,
     ];
+    final useServerCategories = serverCategories != null && serverCategories.isNotEmpty;
     setState(() {
-      _categories = merge(_defaultCategories, items.map((i) => i.category));
+      _categories = useServerCategories
+          ? merge(serverCategories!, [?item?.category])
+          : merge(_defaultCategories, items.map((i) => i.category));
+      if (!widget.isEdit && !_categories.contains(_category)) _category = _categories.first;
       _units = merge(_defaultUnits, items.map((i) => i.unit));
       if (widget.isEdit) {
         if (item == null) {
@@ -174,7 +198,14 @@ class _ItemFormPageState extends State<ItemFormPage> {
     // foto yang sedang diproses tidak hilang karena form keburu ditutup.
     if (_saving || _pickingPhoto) return;
     FocusScope.of(context).unfocus();
-    final items = await widget.repository.fetchItems();
+    List<InventoryItem> items;
+    try {
+      items = await widget.repository.fetchItems();
+    } catch (_) {
+      // Cek SKU lokal dilewati; server tetap menolak SKU kembar.
+      items = const [];
+    }
+    if (!mounted) return;
     final otherSkus = [
       for (final i in items)
         if (i.id != widget.itemId) i.sku,
@@ -190,27 +221,64 @@ class _ItemFormPageState extends State<ItemFormPage> {
       _errors = const [];
     });
     try {
-      final input = InventoryValidator.toInput(_values, photo: _photoChange);
+      final input = _withExpectedStock(InventoryValidator.toInput(_values, photo: _photoChange));
       final saved = widget.isEdit
           ? await widget.repository.update(widget.itemId!, input)
           : await widget.repository.create(input);
       if (!mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
-      _allowPop = true;
-      _close();
-      showAppMessage(
-        context,
+      _closeWithMessage(
         widget.isEdit ? 'Perubahan ${saved.name} disimpan.' : '${saved.name} ditambahkan ke inventaris.',
-        icon: Symbols.check_circle,
-        messenger: messenger,
+        Symbols.check_circle,
       );
+    } on PhotoSaveFailedException catch (e) {
+      // Data sudah tersimpan: form ditutup agar tidak dikirim ulang (SKU kembar).
+      if (mounted) _closeWithMessage(e.toString(), Symbols.warning);
     } on DuplicateSkuException {
       if (mounted) _showErrors([InventoryValidator.skuDuplicate]);
     } on InventoryItemNotFoundException {
       if (mounted) _showErrors(['Barang ini sudah dihapus dan tidak bisa diubah.']);
+    } catch (e) {
+      // Barcode kembar, stok berubah (STOCK_CONFLICT), galat validasi/jaringan server.
+      if (mounted) _showErrors([e.toString()]);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// Ubah barang: sertakan stok saat form dibuka agar server menolak bila stok
+  /// sudah diubah pihak lain (repository memori mengabaikannya).
+  InventoryItemInput _withExpectedStock(InventoryItemInput input) {
+    final original = _original;
+    if (!widget.isEdit || original == null) return input;
+    return InventoryItemInput(
+      name: input.name,
+      sku: input.sku,
+      category: input.category,
+      unit: input.unit,
+      stock: input.stock,
+      minStock: input.minStock,
+      purchasePrice: input.purchasePrice,
+      unitPrice: input.unitPrice,
+      barcode: input.barcode,
+      description: input.description,
+      photo: input.photo,
+      expectedStock: original.stock,
+    );
+  }
+
+  void _closeWithMessage(String message, IconData icon) {
+    final messenger = ScaffoldMessenger.of(context);
+    _allowPop = true;
+    _close();
+    showAppMessage(context, message, icon: icon, messenger: messenger);
+  }
+
+  void _retryLoad() {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    _init();
   }
 
   /// Pilih sumber → ambil foto → validasi struktur & ukuran → uji decode → terapkan.
@@ -327,6 +395,24 @@ class _ItemFormPageState extends State<ItemFormPage> {
                 ],
               );
             }
+            if (_loadError != null) {
+              return ListView(
+                padding: EdgeInsets.symmetric(horizontal: inset),
+                children: [
+                  header,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageMargin),
+                    child: EmptyState(
+                      icon: Symbols.cloud_off,
+                      title: 'Gagal Memuat Data',
+                      message: _loadError!,
+                      actionLabel: 'Coba Lagi',
+                      onAction: _retryLoad,
+                    ),
+                  ),
+                ],
+              );
+            }
             if (_notFound) {
               return ListView(
                 padding: EdgeInsets.symmetric(horizontal: inset),
@@ -360,6 +446,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
                       _PhotoSection(
                         photoBytes: _shownPhotoBytes,
                         imagePath: _shownPhotoAsset,
+                        photoUrl: _shownPhotoUrl,
                         error: _photoError,
                         busy: _pickingPhoto || _saving,
                         onPick: _pickPhoto,
@@ -580,6 +667,7 @@ class _PhotoSection extends StatelessWidget {
   const _PhotoSection({
     required this.photoBytes,
     required this.imagePath,
+    this.photoUrl,
     required this.error,
     required this.busy,
     required this.onPick,
@@ -588,6 +676,7 @@ class _PhotoSection extends StatelessWidget {
 
   final Uint8List? photoBytes;
   final String? imagePath;
+  final String? photoUrl;
   final String? error;
 
   /// Sedang memilih foto atau menyimpan: aksi foto dinonaktifkan.
@@ -599,7 +688,7 @@ class _PhotoSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasPhoto = (photoBytes?.isNotEmpty ?? false) || imagePath != null;
+    final hasPhoto = (photoBytes?.isNotEmpty ?? false) || photoUrl != null || imagePath != null;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -607,7 +696,13 @@ class _PhotoSection extends StatelessWidget {
         children: [
           const FieldLabel('Foto Produk'),
           if (hasPhoto) ...[
-            ItemPhoto(key: const Key('form-photo-preview'), path: imagePath, photoBytes: photoBytes, height: 160),
+            ItemPhoto(
+              key: const Key('form-photo-preview'),
+              path: imagePath,
+              photoBytes: photoBytes,
+              photoUrl: photoUrl,
+              height: 160,
+            ),
             Row(
               spacing: AppSpacing.sm,
               children: [

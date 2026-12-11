@@ -9,14 +9,26 @@ import '../domain/login_validator.dart';
 
 /// Halaman Masuk — diterjemahkan dari `design-reference/masuk_inventera/code.html`.
 ///
-/// Backend belum tersedia, jadi tombol Masuk hanya memvalidasi form lalu
-/// mensimulasikan proses. Form yang valid **tidak** dianggap berhasil masuk:
-/// halaman menampilkan pemberitahuan bahwa autentikasi server belum tersedia.
+/// - Dengan [onSignIn] (mode server): form yang valid dikirim ke server.
+///   Berhasil → navigasi diserahkan ke pemanggil (penjaga router); gagal →
+///   pesan galat dari server atau galat jaringan ditampilkan.
+/// - Tanpa [onSignIn] (mode demo): tombol Masuk hanya memvalidasi form lalu
+///   mensimulasikan proses. Form yang valid **tidak** dianggap berhasil masuk:
+///   halaman menampilkan pemberitahuan bahwa autentikasi server belum tersedia.
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, this.simulatedDelay = const Duration(milliseconds: 1200), this.onOpenDemo});
+  const LoginPage({
+    super.key,
+    this.simulatedDelay = const Duration(milliseconds: 1200),
+    this.onOpenDemo,
+    this.onSignIn,
+  });
 
-  /// Lama simulasi proses masuk.
+  /// Lama simulasi proses masuk (mode demo).
   final Duration simulatedDelay;
+
+  /// Masuk ke server. Lemparan galat ditampilkan sebagai pesan di form
+  /// (`toString()` exception API sudah berupa pesan siap tampil).
+  final Future<void> Function(String email, String password, bool rememberMe)? onSignIn;
 
   /// Membuka Beranda dalam mode demo. Tombolnya hanya muncul setelah form valid
   /// dikirim dan pemberitahuan "backend belum tersedia" tampil.
@@ -26,7 +38,7 @@ class LoginPage extends StatefulWidget {
   State<LoginPage> createState() => _LoginPageState();
 }
 
-enum _MessageKind { validation, backendUnavailable }
+enum _MessageKind { validation, backendUnavailable, signInFailed }
 
 class _LoginPageState extends State<LoginPage> {
   static const String backendUnavailableMessage =
@@ -43,6 +55,7 @@ class _LoginPageState extends State<LoginPage> {
   bool _showValidation = false;
   List<String> _errors = const [];
   _MessageKind? _messageKind;
+  String _signInError = '';
 
   @override
   void dispose() {
@@ -81,6 +94,24 @@ class _LoginPageState extends State<LoginPage> {
       _errors = const [];
       _messageKind = null;
     });
+
+    final onSignIn = widget.onSignIn;
+    if (onSignIn != null) {
+      try {
+        await onSignIn(_emailController.text, _passwordController.text, _rememberMe);
+        // Berhasil: penjaga router memindahkan halaman.
+        if (mounted) setState(() => _submitting = false);
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _submitting = false;
+          _signInError = e.toString();
+          _messageKind = _MessageKind.signInFailed;
+        });
+      }
+      return;
+    }
+
     // Simulasi saja — tidak ada permintaan jaringan, token, atau penyimpanan.
     await Future<void>.delayed(widget.simulatedDelay);
     if (!mounted) return;
@@ -197,6 +228,8 @@ class _LoginPageState extends State<LoginPage> {
                   InlineMessage(message: _errors.join('\n')),
                 if (_messageKind == _MessageKind.backendUnavailable)
                   const InlineMessage(message: backendUnavailableMessage, tone: AppTone.warning, icon: Symbols.info),
+                if (_messageKind == _MessageKind.signInFailed)
+                  InlineMessage(key: const Key('login-error'), message: _signInError),
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.xs),
                   child: AppButton(label: 'Masuk ke Dasbor', onPressed: _submit, loading: _submitting, expand: true),

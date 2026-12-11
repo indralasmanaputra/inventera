@@ -36,6 +36,9 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
   /// Setelah dihapus, halaman akan ditutup — jangan tampilkan "tidak ditemukan".
   bool _deleted = false;
 
+  /// Pesan galat muat terakhir; hanya ditampilkan bila belum ada data.
+  String? _loadError;
+
   @override
   void initState() {
     super.initState();
@@ -51,14 +54,32 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
 
   Future<void> _load() async {
     if (_deleted) return;
-    final item = await widget.repository.fetchItem(widget.itemId);
-    final history = await widget.repository.fetchMovements(itemId: widget.itemId);
-    if (!mounted || _deleted) return;
+    try {
+      final item = await widget.repository.fetchItem(widget.itemId);
+      final history = await widget.repository.fetchMovements(itemId: widget.itemId);
+      if (!mounted || _deleted) return;
+      setState(() {
+        _item = item;
+        _history = history;
+        _loading = false;
+        _loadError = null;
+      });
+    } catch (e) {
+      // Mis. server tidak terjangkau: data yang sudah tampil dibiarkan.
+      if (!mounted || _deleted) return;
+      setState(() {
+        _loading = false;
+        _loadError = e.toString();
+      });
+    }
+  }
+
+  void _retry() {
     setState(() {
-      _item = item;
-      _history = history;
-      _loading = false;
+      _loading = true;
+      _loadError = null;
     });
+    _load();
   }
 
   void _back() {
@@ -95,6 +116,11 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
       await widget.repository.delete(item.id);
     } on InventoryItemNotFoundException {
       // Sudah terhapus — tetap kembali ke daftar.
+    } catch (e) {
+      // Mis. bukan admin (403) atau server tidak terjangkau: tetap di halaman ini.
+      _deleted = false;
+      if (mounted) showAppMessage(context, e.toString(), icon: Symbols.error);
+      return;
     }
     if (!mounted) return;
     _back();
@@ -105,6 +131,15 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
   Widget build(BuildContext context) {
     final item = _item;
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (item == null && _loadError != null) {
+      return _NotFoundView(
+        onBack: _back,
+        title: 'Gagal Memuat Barang',
+        message: _loadError!,
+        actionLabel: 'Coba Lagi',
+        onAction: _retry,
+      );
+    }
     if (item == null) return _NotFoundView(onBack: _back);
 
     return Scaffold(
@@ -172,7 +207,7 @@ class _PhotoCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Stack(
         children: [
-          ItemPhoto(path: item.imagePath, photoBytes: item.photoBytes, height: 224),
+          ItemPhoto(path: item.imagePath, photoBytes: item.photoBytes, photoUrl: item.photoUrl, height: 224),
           Positioned(
             top: AppSpacing.md,
             right: AppSpacing.md,
@@ -454,9 +489,21 @@ class _ActionBar extends StatelessWidget {
 }
 
 class _NotFoundView extends StatelessWidget {
-  const _NotFoundView({required this.onBack});
+  const _NotFoundView({
+    required this.onBack,
+    this.title = 'Barang Tidak Ditemukan',
+    this.message = 'Barang ini tidak ada atau sudah dihapus dari inventaris.',
+    this.actionLabel = 'Kembali ke Inventaris',
+    this.onAction,
+  });
 
   final VoidCallback onBack;
+  final String title;
+  final String message;
+  final String actionLabel;
+
+  /// Bawaan: [onBack].
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -471,10 +518,10 @@ class _NotFoundView extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageMargin),
                 child: EmptyState(
                   icon: Symbols.inventory_2,
-                  title: 'Barang Tidak Ditemukan',
-                  message: 'Barang ini tidak ada atau sudah dihapus dari inventaris.',
-                  actionLabel: 'Kembali ke Inventaris',
-                  onAction: onBack,
+                  title: title,
+                  message: message,
+                  actionLabel: actionLabel,
+                  onAction: onAction ?? onBack,
                 ),
               ),
             ],

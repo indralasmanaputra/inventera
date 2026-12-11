@@ -36,6 +36,7 @@ class InventoryItem {
     this.description,
     this.imagePath,
     this.photoBytes,
+    this.photoUrl,
   });
 
   final String id;
@@ -70,6 +71,10 @@ class InventoryItem {
   /// mengosongkan [imagePath] saat foto diganti agar tidak terjadi konflik.
   final Uint8List? photoBytes;
 
+  /// URL foto di server (barang dari API); `null` → tidak ada foto server.
+  /// Diatur oleh repository API, bukan oleh pengguna.
+  final String? photoUrl;
+
   StockStatus get status {
     if (stock <= 0) return StockStatus.out;
     if (stock <= minStock) return StockStatus.low;
@@ -96,6 +101,7 @@ class InventoryItem {
     description: description,
     imagePath: imagePath,
     photoBytes: photoBytes,
+    photoUrl: photoUrl,
   );
 }
 
@@ -145,6 +151,7 @@ class InventoryItemInput {
     this.barcode,
     this.description,
     this.photo = const PhotoChange.keep(),
+    this.expectedStock,
   });
 
   final String name;
@@ -161,6 +168,12 @@ class InventoryItemInput {
   /// Bawaan [PhotoChange.keep] agar pemanggil yang belum mengenal foto tidak
   /// menghapus foto lama tanpa sengaja saat mengubah barang.
   final PhotoChange photo;
+
+  /// Stok barang saat form Ubah dibuka. Server menolak perubahan
+  /// ([StockConflictException]) bila stok sudah berubah sejak itu, agar
+  /// perubahan stok pihak lain tidak tertimpa. Diabaikan saat tambah barang
+  /// dan oleh repository memori.
+  final int? expectedStock;
 }
 
 /// Arah penyesuaian stok dari bottom sheet "Sesuaikan Stok".
@@ -188,6 +201,47 @@ class InsufficientStockException implements Exception {
   final int available;
   @override
   String toString() => 'Stok tidak mencukupi (tersedia $available).';
+}
+
+/// Barcode sudah dipakai barang lain.
+class DuplicateBarcodeException implements Exception {
+  const DuplicateBarcodeException(this.barcode);
+  final String barcode;
+  @override
+  String toString() => 'Barcode $barcode sudah digunakan barang lain.';
+}
+
+/// Stok barang sudah diubah pihak lain sejak form Ubah dibuka.
+class StockConflictException implements Exception {
+  const StockConflictException(this.currentStock);
+  final int currentStock;
+  @override
+  String toString() =>
+      'Stok barang sudah berubah menjadi $currentStock sejak form dibuka. Muat ulang data lalu coba lagi.';
+}
+
+/// Data barang sudah tersimpan, tetapi perubahan fotonya gagal (mis. koneksi
+/// putus saat unggah). [item] adalah data yang tersimpan; jangan kirim ulang
+/// form tambah karena barangnya sudah ada.
+class PhotoSaveFailedException implements Exception {
+  const PhotoSaveFailedException(this.item, this.reason);
+  final InventoryItem item;
+  final String reason;
+  @override
+  String toString() => 'Data ${item.name} tersimpan, tetapi foto gagal disimpan: $reason';
+}
+
+/// Kemampuan tambahan sumber data inventaris server: daftar kategori dan
+/// pencarian barang dari kode pindaian.
+///
+/// Dipisah dari [InventoryRepository] agar implementasi lain (memori, data
+/// uji) tidak wajib menyediakannya; UI memeriksa `repository is InventoryCatalog`.
+abstract interface class InventoryCatalog {
+  /// Nama kategori yang tersedia, sesuai urutan server.
+  Future<List<String>> fetchCategories();
+
+  /// Barang dengan barcode atau SKU [code]; `null` bila tidak ada.
+  Future<InventoryItem?> findByCode(String code);
 }
 
 abstract interface class InventoryRepository {

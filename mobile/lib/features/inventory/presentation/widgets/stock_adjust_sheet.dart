@@ -96,6 +96,9 @@ class _StockAdjustSheetState extends State<StockAdjustSheet> {
       if (mounted) setState(() => _error = e.toString());
     } on InventoryItemNotFoundException catch (e) {
       if (mounted) setState(() => _error = e.toString());
+    } catch (e) {
+      // Galat server/jaringan: pesannya sudah siap tampil.
+      if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _saving = false);
     }

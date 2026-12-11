@@ -30,16 +30,33 @@ import 'app_routes.dart';
 
 export 'app_routes.dart';
 
+/// Lama maksimum Splash menunggu sesi tersimpan dipulihkan.
+const Duration sessionRestoreWait = Duration(seconds: 5);
+
 /// Membuat konfigurasi GoRouter terpusat.
 ///
 /// Dibuat per instance aplikasi (bukan global) agar setiap pengujian
 /// mendapat router baru. Repository dibuat sekali di sini sehingga data demo
 /// di memori bertahan selama router (aplikasi) hidup; pengujian dapat
 /// menyuntikkan repository dan [clock] sendiri.
+///
+/// Bila [authRepository] adalah [SessionAuthRepository] (mode server):
+/// - sesi tersimpan dipulihkan (`/auth/me`) saat router dibuat; Splash
+///   menunggu hasilnya sebelum pindah halaman;
+/// - penjaga halaman: belum masuk → Masuk, sudah masuk → Beranda (Masuk tidak
+///   bisa dibuka lagi); dievaluasi ulang setiap sesi berubah, termasuk saat
+///   sesi berakhir paksa;
+/// - tautan "Lihat Demo" di Masuk disembunyikan.
+///
+/// Bawaannya tetap [DemoAuthRepository] (tanpa penjaga) agar pengujian dan
+/// mode demo berperilaku seperti sebelumnya.
 GoRouter createAppRouter({
   String initialLocation = AppRoutes.splash,
   DashboardRepository? dashboardRepository,
   InventoryRepository? inventoryRepository,
+  // Sumber stok Penjualan; bawaan = [inventoryRepository]. Dipisah selama
+  // penjualan masih demo agar checkout demo tidak mengubah stok server.
+  InventoryRepository? salesInventoryRepository,
   ReportRepository? reportRepository,
   SalesRepository? salesRepository,
   SalesReportRepository? salesReportRepository,
@@ -54,20 +71,47 @@ GoRouter createAppRouter({
   final dashboardRepo = dashboardRepository ?? InventoryDashboardRepository(inventory: inventoryRepo, clock: clock);
   // Laporan juga dihitung dari repository Inventaris yang sama.
   final reportRepo = reportRepository ?? InventoryReportRepository(inventory: inventoryRepo, clock: clock);
-  // Penjualan mengurangi stok lewat repository Inventaris yang sama, sehingga
-  // Inventaris, Beranda, dan Laporan ikut ter-update.
-  final salesRepo = salesRepository ?? InMemorySalesRepository(inventory: inventoryRepo, clock: clock);
+  // Penjualan mengurangi stok lewat repository Inventaris yang sama (kecuali
+  // [salesInventoryRepository] diberikan), sehingga Inventaris, Beranda, dan
+  // Laporan ikut ter-update.
+  final salesInventoryRepo = salesInventoryRepository ?? inventoryRepo;
+  final salesRepo = salesRepository ?? InMemorySalesRepository(inventory: salesInventoryRepo, clock: clock);
+  // Pemindai mencocokkan kode bila sumber data mendukungnya (server).
+  final catalog = inventoryRepo is InventoryCatalog ? inventoryRepo as InventoryCatalog : null;
   // Laporan Penjualan dihitung dari repository Penjualan yang sama (bukan instance kedua).
   final salesReportRepo = salesReportRepository ?? SalesHistoryReportRepository(sales: salesRepo, clock: clock);
 
+  final session = authRepository is SessionAuthRepository ? authRepository : null;
+  // Galat sudah ditangani di restoreSession (hasil `null` = belum masuk).
+  final Future<void> sessionReady = session?.restoreSession().then((_) {}, onError: (_) {}) ?? Future.value();
+
   return GoRouter(
     initialLocation: initialLocation,
+    refreshListenable: session?.changes,
+    redirect: session == null
+        ? null
+        : (context, state) {
+            final location = state.matchedLocation;
+            // Splash sendiri yang pindah setelah sesi dipulihkan.
+            if (location == AppRoutes.splash) return null;
+            final atLogin = location == AppRoutes.login;
+            if (!session.isSignedIn) return atLogin ? null : AppRoutes.login;
+            return atLogin ? AppRoutes.dashboard : null;
+          },
     routes: [
       GoRoute(
         path: AppRoutes.splash,
         name: 'splash',
         // `go` mengganti tumpukan, jadi tombol kembali di Masuk tidak kembali ke Splash.
-        builder: (context, state) => SplashPage(onFinished: () => context.go(AppRoutes.login)),
+        // Mode server: tunggu pemulihan sesi; penjaga lalu mengarahkan ke Beranda bila sudah masuk.
+        builder: (context, state) => SplashPage(
+          onFinished: () async {
+            // Dibatasi agar Splash tidak macet bila penyimpanan/server lambat;
+            // bila sesi pulih belakangan, penjaga tetap memindahkan ke Beranda.
+            await sessionReady.timeout(sessionRestoreWait, onTimeout: () {});
+            if (context.mounted) context.go(AppRoutes.login);
+          },
+        ),
       ),
       GoRoute(
         path: AppRoutes.login,
@@ -75,7 +119,12 @@ GoRouter createAppRouter({
         // Mode demo memakai `go`: pindah tab di shell (`goBranch`) selalu
         // mengganti tumpukan, jadi `push` tidak akan konsisten. Kembali ke Masuk
         // ditangani oleh tombol kembali di MainShell.
-        builder: (context, state) => LoginPage(onOpenDemo: () => context.go(AppRoutes.dashboard)),
+        builder: (context, state) => session == null
+            ? LoginPage(onOpenDemo: () => context.go(AppRoutes.dashboard))
+            : LoginPage(
+                onSignIn: (email, password, rememberMe) =>
+                    session.signIn(email: email, password: password, rememberMe: rememberMe),
+              ),
       ),
       // Detail & form barang berada di luar shell (navigator utama), jadi tampil
       // tanpa bottom nav dan bisa dibuka dari tab mana pun. Kembali → tab asal,
@@ -101,13 +150,13 @@ GoRouter createAppRouter({
       GoRoute(
         path: AppRoutes.scan,
         name: 'pindai',
-        builder: (context, state) => ScanPage(cameraFactory: scanCameraFactory),
+        builder: (context, state) => ScanPage(cameraFactory: scanCameraFactory, lookup: catalog?.findByCode),
       ),
       // Penjualan layar penuh tanpa bottom nav; keranjang hidup selama halaman terbuka.
       GoRoute(
         path: AppRoutes.sales,
         name: 'penjualan',
-        builder: (context, state) => SalesPage(inventory: inventoryRepo, sales: salesRepo),
+        builder: (context, state) => SalesPage(inventory: salesInventoryRepo, sales: salesRepo),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Akses backend Inventera. Build debug mendapat izin ini otomatis dari
+         manifest debug; build release butuh deklarasi di sini. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Pindai barcode (mobile_scanner). Izin diminta saat pemindai dibuka. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Kamera opsional: perangkat tanpa kamera tetap dapat memasang aplikasi
