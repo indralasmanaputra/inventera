@@ -19,6 +19,7 @@ import '../../features/report/domain/sales_report_summary.dart';
 import '../../features/report/presentation/reports_page.dart';
 import '../../features/sales/data/in_memory_sales_repository.dart';
 import '../../features/sales/domain/sales_repository.dart';
+import '../../features/sales/presentation/sale_detail_page.dart';
 import '../../features/sales/presentation/sales_page.dart';
 import '../../features/scan/data/mobile_scanner_camera.dart';
 import '../../features/scan/data/scan_camera.dart';
@@ -165,6 +166,12 @@ GoRouter createAppRouter({
         path: AppRoutes.sales,
         name: 'penjualan',
         builder: (context, state) => SalesPage(inventory: salesInventoryRepo, sales: salesRepo),
+      ),
+      // Detail transaksi layar penuh, dibuka dari Riwayat Transaksi di Laporan.
+      GoRoute(
+        path: '/transaksi/:id',
+        name: 'detail-transaksi',
+        builder: (context, state) => SaleDetailPage(repository: salesRepo, saleId: state.pathParameters['id']!),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

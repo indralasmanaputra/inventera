@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/formatters.dart';
@@ -11,9 +12,12 @@ import '../../../sales/domain/sale.dart';
 /// Setiap baris hanya memuat data yang memang ada di [Sale]: nomor transaksi
 /// (mono), tanggal & jam, jumlah jenis barang, total kuantitas, dan total.
 /// Tidak ada metode bayar, kasir, atau pelanggan — model tidak menyimpannya.
-/// Baris tidak dapat diketuk (Detail Transaksi belum tersedia).
+/// Dengan [onSaleSelected], baris dapat diketuk untuk membuka Detail Transaksi.
 class RecentSalesCard extends StatelessWidget {
-  const RecentSalesCard({super.key, required this.sales, required this.totalCount});
+  const RecentSalesCard({super.key, required this.sales, required this.totalCount, this.onSaleSelected});
+
+  /// Dipanggil saat baris diketuk; `null` → baris hanya informasi.
+  final ValueChanged<Sale>? onSaleSelected;
 
   /// Transaksi terbaru, sudah terurut dan dibatasi repository.
   final List<Sale> sales;
@@ -52,7 +56,14 @@ class RecentSalesCard extends StatelessWidget {
             Text('Belum ada transaksi tercatat pada periode ini.', key: const Key('recent-sales-empty'), style: muted)
           else
             DividedColumn(
-              children: [for (final sale in shown) _SaleRow(key: Key('recent-sale-${sale.id}'), sale: sale)],
+              children: [
+                for (final sale in shown)
+                  _SaleRow(
+                    key: Key('recent-sale-${sale.id}'),
+                    sale: sale,
+                    onTap: onSaleSelected == null ? null : () => onSaleSelected!(sale),
+                  ),
+              ],
             ),
           if (more != null) Text(more, key: const Key('recent-sales-more'), style: muted.tabular),
         ],
@@ -62,12 +73,23 @@ class RecentSalesCard extends StatelessWidget {
 }
 
 class _SaleRow extends StatelessWidget {
-  const _SaleRow({super.key, required this.sale});
+  const _SaleRow({super.key, required this.sale, this.onTap});
 
   final Sale sale;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final tap = onTap;
+    if (tap == null) return _content();
+    return Pressable(
+      onPressed: tap,
+      semanticLabel: 'Lihat detail transaksi ${sale.number}',
+      builder: (context, pressed) => Opacity(opacity: pressed ? 0.6 : 1, child: _content(chevron: true)),
+    );
+  }
+
+  Widget _content({bool chevron = false}) {
     final muted = AppTypography.bodySm.tabular.copyWith(color: AppColors.onSurfaceVariant);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
@@ -96,6 +118,8 @@ class _SaleRow extends StatelessWidget {
             style: AppTypography.labelMd.tabular.copyWith(color: AppColors.primary),
             maxLines: 1,
           ),
+          if (chevron)
+            const AppIcon(Symbols.chevron_right, size: AppIconSize.labelMd, color: AppColors.onSurfaceVariant),
         ],
       ),
     );

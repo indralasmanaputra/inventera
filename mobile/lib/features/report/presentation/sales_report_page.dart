@@ -160,7 +160,12 @@ class _SalesReportContent extends StatelessWidget {
                       chart,
                       topProducts,
                     ],
-                    RecentSalesCard(sales: summary.recentSales, totalCount: summary.transactionCount),
+                    RecentSalesCard(
+                      sales: summary.recentSales,
+                      totalCount: summary.transactionCount,
+                      // `push`: kembali ke Laporan dengan periode terpilih tetap.
+                      onSaleSelected: (sale) => context.push(AppRoutes.saleDetail(sale.id)),
+                    ),
                   ] else ...[
                     chart,
                     EmptyState(

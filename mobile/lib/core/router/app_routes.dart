@@ -27,6 +27,9 @@ abstract final class AppRoutes {
   /// Detail barang (tampil di atas shell, tanpa bottom nav).
   static String itemDetail(String id) => '/inventaris/$id';
 
+  /// Detail transaksi penjualan (layar penuh, tanpa bottom nav).
+  static String saleDetail(String id) => '/transaksi/$id';
+
   /// Form ubah barang.
   static String itemEdit(String id) => '/inventaris/$id/ubah';
 }
