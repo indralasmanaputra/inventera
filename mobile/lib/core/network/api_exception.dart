@@ -28,6 +28,7 @@ abstract final class ApiErrorCodes {
   static const String emptyCart = 'EMPTY_CART';
   static const String saleItemNotFound = 'SALE_ITEM_NOT_FOUND';
   static const String saleInsufficientStock = 'SALE_INSUFFICIENT_STOCK';
+  static const String saleNotFound = 'SALE_NOT_FOUND';
 }
 
 /// Galat yang dikirim server (respons non-2xx).
@@ -121,7 +122,9 @@ Exception mapApiError(int statusCode, Object? body) {
     case ApiErrorCodes.emptyCart:
       return const EmptyCartException();
     case ApiErrorCodes.saleItemNotFound:
-      return SaleItemNotFoundException(itemId: str('itemId'), itemName: str('itemName'));
+      // Server mengirim itemName null bila produknya tidak pernah ada.
+      final name = str('itemName');
+      return SaleItemNotFoundException(itemId: str('itemId'), itemName: name.isEmpty ? 'Barang' : name);
     case ApiErrorCodes.saleInsufficientStock:
       return SaleInsufficientStockException(
         itemId: str('itemId'),

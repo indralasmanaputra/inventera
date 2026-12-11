@@ -12,7 +12,7 @@ import 'features/auth/data/demo_auth_repository.dart';
 import 'features/auth/domain/auth_repository.dart';
 import 'features/inventory/data/api_inventory_repository.dart';
 import 'features/inventory/data/image_picker_product_photo_picker.dart';
-import 'features/inventory/data/in_memory_inventory_repository.dart';
+import 'features/sales/data/api_sales_repository.dart';
 
 /// Root aplikasi INVENTERA.
 class InventeraApp extends StatefulWidget {
@@ -27,21 +27,25 @@ class _InventeraAppState extends State<InventeraApp> {
   // server sungguhan. Bawaan `createAppRouter` (dipakai pengujian) tetap
   // pemilih "belum tersedia" dan autentikasi demo.
   //
-  // Autentikasi & inventaris: server (Api*) kecuali dibangun dengan
-  // `--dart-define=DEMO_MODE=true`. Beranda & Laporan Stok dihitung dari
-  // inventaris server. Penjualan masih demo sampai tahap berikutnya, dengan
-  // inventaris demo TERPISAH agar checkout demo tidak mengubah stok server.
+  // Semua data dari server (Api*) kecuali dibangun dengan
+  // `--dart-define=DEMO_MODE=true` (repository memori bawaan router).
+  // Penjualan memakai inventaris server yang SAMA: checkout `POST /sales`
+  // mengurangi stok secara atomic, lalu Inventaris/Beranda/Laporan memuat ulang.
   final ApiClient? _api = ApiConfig.demoMode ? null : ApiClient(tokenStorage: const SecureTokenStorage());
 
   late final AuthRepository _auth = _api == null ? const DemoAuthRepository() : ApiAuthRepository(client: _api);
 
   late final ApiInventoryRepository? _inventory = _api == null ? null : ApiInventoryRepository(client: _api);
 
+  late final ApiSalesRepository? _sales = _api == null
+      ? null
+      : ApiSalesRepository(client: _api, onStockChanged: _inventory!.markChanged);
+
   late final GoRouter _router = createAppRouter(
     authRepository: _auth,
-    // `null` (mode demo) → repository memori bawaan router, dipakai bersama penjualan.
+    // `null` (mode demo) → repository memori bawaan router.
     inventoryRepository: _inventory,
-    salesInventoryRepository: _inventory == null ? null : InMemoryInventoryRepository(),
+    salesRepository: _sales,
     photoPicker: ImagePickerProductPhotoPicker(),
   );
 
@@ -50,6 +54,7 @@ class _InventeraAppState extends State<InventeraApp> {
     _router.dispose();
     final auth = _auth;
     if (auth is ApiAuthRepository) auth.dispose();
+    _sales?.dispose();
     _inventory?.dispose();
     _api?.close();
     super.dispose();

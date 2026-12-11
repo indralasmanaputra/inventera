@@ -15,12 +15,18 @@ class InventoryDashboardRepository implements DashboardRepository {
   const InventoryDashboardRepository({
     required this.inventory,
     this.userName = 'Pengguna Demo',
+    this.currentUserName,
     this.clock = DateTime.now,
     this.activityLimit = 3,
   });
 
   final InventoryRepository inventory;
+
+  /// Nama sapaan bila [currentUserName] tidak ada atau mengembalikan `null`.
   final String userName;
+
+  /// Nama pengguna yang sedang masuk, dibaca setiap ringkasan dimuat.
+  final String? Function()? currentUserName;
   final DateTime Function() clock;
   final int activityLimit;
 
@@ -40,7 +46,7 @@ class InventoryDashboardRepository implements DashboardRepository {
 
     return DashboardSummary(
       isDemo: inventory.isDemo,
-      userName: userName,
+      userName: currentUserName?.call() ?? userName,
       unreadNotificationCount: needRestock,
       totalItems: items.length,
       newItemsThisMonth: movements

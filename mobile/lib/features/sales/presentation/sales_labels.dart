@@ -1,3 +1,4 @@
+import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
 import '../domain/cart.dart';
 import '../domain/sale.dart';
@@ -25,6 +26,11 @@ abstract final class SalesLabels {
     SaleInsufficientStockException(:final itemName, :final requested, :final available) =>
       'Stok $itemName tidak mencukupi (diminta ${AppFormatters.number(requested)}, '
           'tersedia ${AppFormatters.number(available)}). Keranjang sudah disesuaikan dengan stok terbaru.',
+    // Hasil tidak pasti: kirim ulang keranjang yang sama memakai Idempotency-Key yang sama.
+    NetworkException() =>
+      'Koneksi ke server terputus — status transaksi belum pasti. Tekan simpan lagi; '
+          'transaksi yang sama tidak akan tercatat dua kali.',
+    ApiException(:final message) => message,
     _ => 'Transaksi gagal disimpan. Periksa keranjang lalu coba lagi.',
   };
 

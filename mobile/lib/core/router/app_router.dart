@@ -54,8 +54,9 @@ GoRouter createAppRouter({
   String initialLocation = AppRoutes.splash,
   DashboardRepository? dashboardRepository,
   InventoryRepository? inventoryRepository,
-  // Sumber stok Penjualan; bawaan = [inventoryRepository]. Dipisah selama
-  // penjualan masih demo agar checkout demo tidak mengubah stok server.
+  // Sumber stok Penjualan; bawaan = [inventoryRepository] (aplikasi tidak lagi
+  // memisahkannya sejak Tahap 6c). Diabaikan bila [salesRepository] diberikan
+  // kecuali untuk daftar barang di halaman Penjualan.
   InventoryRepository? salesInventoryRepository,
   ReportRepository? reportRepository,
   SalesRepository? salesRepository,
@@ -68,7 +69,14 @@ GoRouter createAppRouter({
 }) {
   final inventoryRepo = inventoryRepository ?? InMemoryInventoryRepository(clock: clock);
   // Beranda dihitung dari repository Inventaris yang sama.
-  final dashboardRepo = dashboardRepository ?? InventoryDashboardRepository(inventory: inventoryRepo, clock: clock);
+  // Sapaan memakai nama pengguna yang masuk (mode demo: tanpa akun → nama bawaan).
+  final dashboardRepo =
+      dashboardRepository ??
+      InventoryDashboardRepository(
+        inventory: inventoryRepo,
+        currentUserName: () => authRepository.currentUser?.name,
+        clock: clock,
+      );
   // Laporan juga dihitung dari repository Inventaris yang sama.
   final reportRepo = reportRepository ?? InventoryReportRepository(inventory: inventoryRepo, clock: clock);
   // Penjualan mengurangi stok lewat repository Inventaris yang sama (kecuali

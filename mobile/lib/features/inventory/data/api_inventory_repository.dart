@@ -29,6 +29,10 @@ class ApiInventoryRepository extends ChangeNotifier implements InventoryReposito
   @override
   Listenable get changes => this;
 
+  /// Memberi sinyal [changes] untuk perubahan stok yang terjadi di luar
+  /// repository ini, mis. checkout lewat `POST /sales`.
+  void markChanged() => notifyListeners();
+
   // ------------------------------------------------------------------- Baca
 
   /// [query] diteruskan ke server (`q`, `category`, `status`, `sort`);
