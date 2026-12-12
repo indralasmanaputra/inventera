@@ -6,6 +6,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../inventory/presentation/widgets/item_photo.dart';
 import '../domain/sale.dart';
 import '../domain/sales_repository.dart';
 
@@ -188,7 +189,8 @@ class _SaleDetailContent extends StatelessWidget {
   }
 }
 
-/// Satu barang: nama & SKU di kiri, `jumlah × harga` di bawahnya, subtotal di kanan.
+/// Satu barang: foto 40px, nama & SKU, `jumlah × harga` di bawahnya, subtotal di kanan.
+/// Foto = foto barang saat ini (ikon bila tidak ada); teks lainnya snapshot.
 class _LineRow extends StatelessWidget {
   const _LineRow({super.key, required this.line});
 
@@ -203,6 +205,13 @@ class _LineRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: AppSpacing.md,
         children: [
+          ItemPhoto(
+            key: Key('sale-line-photo-${line.itemId}'),
+            path: null,
+            photoUrl: line.photoUrl,
+            width: ItemPhotoSize.compact,
+            height: ItemPhotoSize.compact,
+          ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -220,10 +229,17 @@ class _LineRow extends StatelessWidget {
               ],
             ),
           ),
-          Text(
-            AppFormatters.rupiah(line.subtotal),
-            style: AppTypography.labelMd.tabular.copyWith(color: AppColors.onSurface),
-            maxLines: 1,
+          // Foto ikut memakan lebar: di layar sempit subtotal mengecil, bukan meluap.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topRight,
+              child: Text(
+                AppFormatters.rupiah(line.subtotal),
+                style: AppTypography.labelMd.tabular.copyWith(color: AppColors.onSurface),
+                maxLines: 1,
+              ),
+            ),
           ),
         ],
       ),

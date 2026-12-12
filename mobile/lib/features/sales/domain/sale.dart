@@ -3,7 +3,8 @@
 /// Setiap baris menyimpan SALINAN (snapshot) nama, SKU, satuan, dan harga jual
 /// barang pada saat transaksi, sehingga riwayat tidak berubah walaupun barang
 /// kemudian diubah atau dihapus dari inventaris — sama seperti [StockMovement]
-/// yang menyimpan salinan nama/satuan barang.
+/// yang menyimpan salinan nama/satuan barang. Pengecualian: [SaleLine.photoUrl]
+/// adalah foto barang SAAT INI (bukan snapshot).
 library;
 
 import '../../inventory/domain/inventory_item.dart';
@@ -17,6 +18,7 @@ class SaleLine {
     required this.unit,
     required this.unitPrice,
     required this.quantity,
+    this.photoUrl,
   });
 
   /// Snapshot dari [item] dengan harga jual ([InventoryItem.unitPrice]) saat ini.
@@ -31,6 +33,7 @@ class SaleLine {
       unit: item.unit,
       unitPrice: item.unitPrice,
       quantity: quantity,
+      photoUrl: item.photoUrl,
     );
   }
 
@@ -51,6 +54,10 @@ class SaleLine {
 
   /// Jumlah terjual, selalu ≥ 1.
   final int quantity;
+
+  /// Foto barang SAAT INI (bukan snapshot); `null` bila barang tanpa foto
+  /// atau sudah dihapus.
+  final String? photoUrl;
 
   /// [unitPrice] × [quantity] (Rupiah).
   int get subtotal => unitPrice * quantity;

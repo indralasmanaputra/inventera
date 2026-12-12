@@ -1,14 +1,17 @@
 'use strict';
 
+const { publicPhotoUrl } = require('../services/photoStorage.service');
+
 /**
  * Baris sales + sale_items → JSON Sale untuk Flutter.
  *
  * Field identik dengan model Dart:
  *   Sale     { id, number, time, lines, note, total, totalQuantity }
- *   SaleLine { itemId, itemName, sku, unit, unitPrice, quantity, subtotal }
+ *   SaleLine { itemId, itemName, sku, unit, unitPrice, quantity, subtotal, photoUrl }
  * - Semua id STRING; time ISO 8601 UTC (Flutter memanggil `.toLocal()`).
- * - Seluruh isi baris adalah SNAPSHOT saat transaksi — tidak berubah walau
- *   barang kemudian diubah/dihapus.
+ * - Isi baris adalah SNAPSHOT saat transaksi — tidak berubah walau barang
+ *   kemudian diubah/dihapus — KECUALI photoUrl: foto produk saat ini
+ *   (null bila produk tanpa foto atau sudah dihapus).
  * - purchase_price (HPP) sengaja tidak dikirim: tidak ada di model Dart dan
  *   hanya dibutuhkan laporan laba.
  */
@@ -21,6 +24,7 @@ function toSaleLine(row) {
     unitPrice: row.unit_price,
     quantity: row.quantity,
     subtotal: row.subtotal,
+    photoUrl: publicPhotoUrl(row.photo_path),
   };
 }
 

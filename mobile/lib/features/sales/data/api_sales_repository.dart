@@ -140,6 +140,7 @@ class ApiSalesRepository extends ChangeNotifier implements SalesRepository {
     final map = _map(json);
     String text(String key) => map[key] is String ? map[key] as String : throw const InvalidResponseException();
     int integer(String key) => map[key] is num ? (map[key] as num).toInt() : throw const InvalidResponseException();
+    final photoUrl = map['photoUrl'];
     return SaleLine(
       itemId: map['itemId']?.toString() ?? (throw const InvalidResponseException()),
       itemName: text('itemName'),
@@ -147,6 +148,8 @@ class ApiSalesRepository extends ChangeNotifier implements SalesRepository {
       unit: text('unit'),
       unitPrice: integer('unitPrice'),
       quantity: integer('quantity'),
+      // Foto barang saat ini; null bila tanpa foto/dihapus (opsional, server lama tidak mengirimnya).
+      photoUrl: photoUrl is String && photoUrl.isNotEmpty ? photoUrl : null,
     );
   }
 

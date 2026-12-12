@@ -89,12 +89,25 @@ async function findByIdempotencyKey(db, key) {
   return rows[0] ?? null;
 }
 
-/** Baris barang untuk beberapa transaksi sekaligus, urut sesuai urutan keranjang. */
+/**
+ * Baris barang untuk beberapa transaksi sekaligus, urut sesuai urutan keranjang.
+ *
+ * Kolom sale_items tetap snapshot. Tambahan `photo_path` = foto produk SAAT
+ * INI (LEFT JOIN): NULL bila produk tanpa foto atau sudah dihapus
+ * (soft-delete juga mengosongkan photo_path).
+ */
 async function findItemsForSales(db, saleIds) {
   if (saleIds.length === 0) return [];
   const placeholders = saleIds.map(() => '?').join(', ');
+  const columns = ITEM_COLUMNS.split(', ')
+    .map((c) => `si.${c}`)
+    .join(', ');
   const [rows] = await db.execute(
-    `SELECT ${ITEM_COLUMNS} FROM sale_items WHERE sale_id IN (${placeholders}) ORDER BY sale_id, id`,
+    `SELECT ${columns}, p.photo_path
+       FROM sale_items si
+       LEFT JOIN products p ON p.id = si.product_id AND p.deleted_at IS NULL
+      WHERE si.sale_id IN (${placeholders})
+      ORDER BY si.sale_id, si.id`,
     saleIds,
   );
   return rows;
