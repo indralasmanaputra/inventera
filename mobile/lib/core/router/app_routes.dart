@@ -24,6 +24,9 @@ abstract final class AppRoutes {
   /// Form tambah barang (tampil di atas shell, tanpa bottom nav).
   static const String inventoryNew = '/inventaris/tambah';
 
+  /// Kelola Kategori — khusus admin, dibuka dari Pengaturan (layar penuh, tanpa bottom nav).
+  static const String categories = '/kategori';
+
   /// Detail barang (tampil di atas shell, tanpa bottom nav).
   static String itemDetail(String id) => '/inventaris/$id';
 

@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/data/demo_auth_repository.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/presentation/login_page.dart';
+import '../../features/category/domain/category.dart';
+import '../../features/category/presentation/category_page.dart';
 import '../../features/dashboard/data/inventory_dashboard_repository.dart';
 import '../../features/dashboard/domain/dashboard_summary.dart';
 import '../../features/dashboard/presentation/dashboard_page.dart';
@@ -62,6 +64,9 @@ GoRouter createAppRouter({
   ReportRepository? reportRepository,
   SalesRepository? salesRepository,
   SalesReportRepository? salesReportRepository,
+  // Kelola Kategori (khusus admin). `null` (mode demo/pengujian bawaan) →
+  // route /kategori tidak didaftarkan dan menunya tidak tampil di Pengaturan.
+  CategoryRepository? categoryRepository,
   AuthRepository authRepository = const DemoAuthRepository(),
   ScanCameraFactory scanCameraFactory = MobileScannerCamera.new,
   // Pemilih foto produk; implementasi nyata (galeri/kamera) dipasang di F4.
@@ -167,6 +172,14 @@ GoRouter createAppRouter({
         name: 'penjualan',
         builder: (context, state) => SalesPage(inventory: salesInventoryRepo, sales: salesRepo),
       ),
+      // Kelola Kategori layar penuh; selain admin diarahkan kembali ke Pengaturan.
+      if (categoryRepository != null)
+        GoRoute(
+          path: AppRoutes.categories,
+          name: 'kelola-kategori',
+          redirect: (context, state) => (authRepository.currentUser?.isAdmin ?? false) ? null : AppRoutes.settings,
+          builder: (context, state) => CategoryPage(repository: categoryRepository),
+        ),
       // Detail transaksi layar penuh, dibuka dari Riwayat Transaksi di Laporan.
       GoRoute(
         path: '/transaksi/:id',
@@ -212,8 +225,11 @@ GoRouter createAppRouter({
                 name: 'pengaturan',
                 // Keluar hanya mengakhiri sesi; repository Inventaris tetap hidup
                 // di router sehingga data tidak hilang.
-                builder: (context, state) =>
-                    SettingsPage(auth: authRepository, onSignedOut: () => context.go(AppRoutes.login)),
+                builder: (context, state) => SettingsPage(
+                  auth: authRepository,
+                  onSignedOut: () => context.go(AppRoutes.login),
+                  onOpenCategories: categoryRepository == null ? null : () => context.push(AppRoutes.categories),
+                ),
               ),
             ],
           ),

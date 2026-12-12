@@ -112,6 +112,7 @@ class ApiAuthRepository extends ChangeNotifier implements SessionAuthRepository 
       name: name,
       email: email,
       role: role is String ? (roleLabels[role] ?? role) : null,
+      isAdmin: role == 'admin',
     );
   }
 

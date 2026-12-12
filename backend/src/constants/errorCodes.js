@@ -33,6 +33,11 @@ const ErrorCodes = Object.freeze({
   INSUFFICIENT_STOCK: 'INSUFFICIENT_STOCK', // 409 — (InsufficientStockException) error.available
   STOCK_CONFLICT: 'STOCK_CONFLICT', // 409 — expectedStock ≠ stok sekarang; error.currentStock
 
+  // Kategori (padanan exception Dart di kurung) — tulis khusus admin
+  CATEGORY_NOT_FOUND: 'CATEGORY_NOT_FOUND', // 404 — (CategoryNotFoundException) error.id
+  CATEGORY_DUPLICATE: 'CATEGORY_DUPLICATE', // 409 — (DuplicateCategoryException) error.name; nama sama tanpa beda huruf besar/kecil
+  CATEGORY_IN_USE: 'CATEGORY_IN_USE', // 409 — (CategoryInUseException) error.productCount (aktif), error.deletedProductCount
+
   // Penjualan (padanan exception Dart di kurung)
   EMPTY_CART: 'EMPTY_CART', // 422 — (EmptyCartException)
   SALE_ITEM_NOT_FOUND: 'SALE_ITEM_NOT_FOUND', // 409 — (SaleItemNotFoundException) error.itemId, error.itemName

@@ -13,14 +13,19 @@ import 'widgets/app_info_card.dart';
 /// - Status akun dari [auth] (mode demo: tanpa data akun tiruan; fitur akun
 ///   yang menunggu server dijelaskan, bukan ditampilkan sebagai tombol).
 /// - Informasi aplikasi (nama, versi sesuai pubspec).
+/// - Data Master → Kelola Kategori, hanya untuk admin dan hanya bila
+///   [onOpenCategories] diberikan (mode server).
 /// - Keluar dengan konfirmasi → [AuthRepository.signOut] → [onSignedOut].
 ///   Data inventaris tidak dihapus.
 ///
 /// Bottom navigation disediakan oleh `MainShell`.
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key, required this.auth, required this.onSignedOut});
+  const SettingsPage({super.key, required this.auth, required this.onSignedOut, this.onOpenCategories});
 
   final AuthRepository auth;
+
+  /// Membuka Kelola Kategori; `null` → menu tidak ditampilkan (mis. mode demo).
+  final VoidCallback? onOpenCategories;
 
   /// Dipanggil setelah sesi diakhiri, mis. untuk membuka halaman Masuk.
   final VoidCallback onSignedOut;
@@ -62,6 +67,9 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     // Shell memakai `extendBody`, jadi padding bawah MediaQuery sudah mencakup tinggi bottom nav.
     final bottom = MediaQuery.paddingOf(context).bottom + AppSpacing.xl;
+    final openCategories = widget.onOpenCategories;
+    // Menu khusus admin; server tetap menolak staf (403) bila dipanggil langsung.
+    final showDataMaster = openCategories != null && (widget.auth.currentUser?.isAdmin ?? false);
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -81,6 +89,22 @@ class _SettingsPageState extends State<SettingsPage> {
                       title: 'Akun',
                       child: AccountStatusCard(user: widget.auth.currentUser),
                     ),
+                    if (showDataMaster)
+                      _Section(
+                        title: 'Data Master',
+                        child: GroupedListCard(
+                          children: [
+                            AppListTile(
+                              key: const Key('settings-categories'),
+                              title: 'Kelola Kategori',
+                              subtitle: 'Tambah, ubah, dan hapus kategori barang',
+                              leading: const IconTile.medium(icon: Symbols.category),
+                              showChevron: true,
+                              onPressed: openCategories,
+                            ),
+                          ],
+                        ),
+                      ),
                     const _Section(title: 'Tentang Aplikasi', child: AppInfoCard()),
                     AppButton(
                       key: const Key('settings-sign-out'),

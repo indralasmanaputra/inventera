@@ -6,6 +6,7 @@
 /// `message` sudah berbahasa Indonesia dan aman ditampilkan.
 library;
 
+import '../../features/category/domain/category.dart';
 import '../../features/inventory/domain/inventory_item.dart';
 import '../../features/sales/domain/sales_repository.dart';
 
@@ -29,6 +30,9 @@ abstract final class ApiErrorCodes {
   static const String saleItemNotFound = 'SALE_ITEM_NOT_FOUND';
   static const String saleInsufficientStock = 'SALE_INSUFFICIENT_STOCK';
   static const String saleNotFound = 'SALE_NOT_FOUND';
+  static const String categoryNotFound = 'CATEGORY_NOT_FOUND';
+  static const String categoryDuplicate = 'CATEGORY_DUPLICATE';
+  static const String categoryInUse = 'CATEGORY_IN_USE';
 }
 
 /// Galat yang dikirim server (respons non-2xx).
@@ -131,6 +135,16 @@ Exception mapApiError(int statusCode, Object? body) {
         itemName: str('itemName'),
         requested: integer('requested'),
         available: integer('available'),
+      );
+    case ApiErrorCodes.categoryNotFound:
+      return CategoryNotFoundException(str('id'));
+    case ApiErrorCodes.categoryDuplicate:
+      return DuplicateCategoryException(str('name'));
+    case ApiErrorCodes.categoryInUse:
+      return CategoryInUseException(
+        message: error['message'] is String ? message : null,
+        productCount: integer('productCount'),
+        deletedProductCount: integer('deletedProductCount'),
       );
   }
 

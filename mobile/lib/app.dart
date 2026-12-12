@@ -10,6 +10,7 @@ import 'core/theme/app_theme.dart';
 import 'features/auth/data/api_auth_repository.dart';
 import 'features/auth/data/demo_auth_repository.dart';
 import 'features/auth/domain/auth_repository.dart';
+import 'features/category/data/api_category_repository.dart';
 import 'features/inventory/data/api_inventory_repository.dart';
 import 'features/inventory/data/image_picker_product_photo_picker.dart';
 import 'features/sales/data/api_sales_repository.dart';
@@ -41,11 +42,17 @@ class _InventeraAppState extends State<InventeraApp> {
       ? null
       : ApiSalesRepository(client: _api, onStockChanged: _inventory!.markChanged);
 
+  // Kelola Kategori (admin): perubahan memicu Inventaris memuat ulang nama kategori barang.
+  late final ApiCategoryRepository? _categories = _api == null
+      ? null
+      : ApiCategoryRepository(client: _api, onChanged: _inventory!.markChanged);
+
   late final GoRouter _router = createAppRouter(
     authRepository: _auth,
     // `null` (mode demo) → repository memori bawaan router.
     inventoryRepository: _inventory,
     salesRepository: _sales,
+    categoryRepository: _categories,
     photoPicker: ImagePickerProductPhotoPicker(),
   );
 
@@ -55,6 +62,7 @@ class _InventeraAppState extends State<InventeraApp> {
     final auth = _auth;
     if (auth is ApiAuthRepository) auth.dispose();
     _sales?.dispose();
+    _categories?.dispose();
     _inventory?.dispose();
     _api?.close();
     super.dispose();
