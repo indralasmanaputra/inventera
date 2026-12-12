@@ -195,7 +195,9 @@ GoRouter createAppRouter({
               GoRoute(
                 path: AppRoutes.dashboard,
                 name: 'beranda',
-                builder: (context, state) => DashboardPage(repository: dashboardRepo, clock: clock),
+                // Avatar header memakai foto profil pengguna yang masuk.
+                builder: (context, state) =>
+                    DashboardPage(repository: dashboardRepo, clock: clock, auth: authRepository),
               ),
             ],
           ),
@@ -229,6 +231,8 @@ GoRouter createAppRouter({
                   auth: authRepository,
                   onSignedOut: () => context.go(AppRoutes.login),
                   onOpenCategories: categoryRepository == null ? null : () => context.push(AppRoutes.categories),
+                  // Pemilih yang sama dengan foto produk (galeri/kamera).
+                  photoPicker: photoPicker,
                 ),
               ),
             ],

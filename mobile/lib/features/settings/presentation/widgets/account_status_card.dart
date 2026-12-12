@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../../core/theme/theme.dart';
@@ -10,11 +10,18 @@ import '../../../auth/domain/auth_repository.dart';
 /// - Belum masuk ([user] `null`, mode demo): ikon akun generik, judul
 ///   "Mode Demo", dan penjelasan fitur akun yang menunggu server. Tidak ada
 ///   tombol dan tidak ada data akun tiruan.
-/// - Sudah masuk: nama `title-md`, email `body-sm`, dan peran sebagai badge.
+/// - Sudah masuk: foto profil (atau ikon bila belum ada/gagal dimuat), nama
+///   `title-md`, email `body-sm`, dan peran sebagai badge.
+/// - [onAvatarTap] diberikan → avatar dapat diketuk untuk mengganti foto
+///   (lencana kamera); [photoBusy] menampilkan indikator unggah.
 class AccountStatusCard extends StatelessWidget {
-  const AccountStatusCard({super.key, required this.user});
+  const AccountStatusCard({super.key, required this.user, this.onAvatarTap, this.photoBusy = false});
 
   final AuthUser? user;
+  final VoidCallback? onAvatarTap;
+  final bool photoBusy;
+
+  static const double avatarSize = 56;
 
   static const String demoTitle = 'Mode Demo';
   static const String demoSubtitle = 'Anda belum masuk dengan akun.';
@@ -35,7 +42,7 @@ class AccountStatusCard extends StatelessWidget {
           Row(
             spacing: AppSpacing.md,
             children: [
-              const IconTile.circle(icon: Symbols.person, size: 56),
+              _Avatar(photoUrl: user?.photoUrl, onTap: onAvatarTap, busy: photoBusy),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,6 +89,81 @@ class AccountStatusCard extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Avatar bulat 56px: foto dari [photoUrl] (`Image.network`) dengan fallback
+/// ikon akun bila kosong atau gagal dimuat.
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.photoUrl, required this.onTap, required this.busy});
+
+  final String? photoUrl;
+  final VoidCallback? onTap;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = AccountStatusCard.avatarSize;
+    Widget avatar = UserAvatar(
+      photoUrl: photoUrl,
+      size: size,
+      photoKey: const Key('account-avatar-photo'),
+      fallbackKey: const Key('account-avatar-fallback'),
+    );
+
+    if (busy) {
+      avatar = Stack(
+        alignment: Alignment.center,
+        children: [
+          avatar,
+          SizedBox.square(
+            dimension: size,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: AppColors.scrim, shape: BoxShape.circle),
+              child: const Padding(
+                padding: EdgeInsets.all(AppSpacing.md),
+                child: CircularProgressIndicator(
+                  key: Key('account-avatar-busy'),
+                  strokeWidth: 2.5,
+                  color: AppColors.onPrimary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (onTap == null) return SizedBox.square(dimension: size, child: avatar);
+    return Pressable(
+      key: const Key('account-avatar'),
+      semanticLabel: 'Ubah foto profil',
+      onPressed: busy ? null : onTap,
+      builder: (context, pressed) => SizedBox.square(
+        dimension: size,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            avatar,
+            const Positioned(
+              right: -2,
+              bottom: -2,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                  border: Border.fromBorderSide(BorderSide(color: AppColors.surface, width: 2)),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.all(4),
+                  child: AppIcon(Symbols.photo_camera, size: 12, color: AppColors.onPrimary),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

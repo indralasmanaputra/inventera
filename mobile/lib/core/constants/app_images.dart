@@ -5,9 +5,6 @@ abstract final class AppImages {
   /// Ilustrasi di kartu atas halaman Masuk.
   static const String loginIllustration = '$_base/login_illustration.png';
 
-  /// Foto profil contoh (Budi Santoso) — Beranda & Pengaturan.
-  static const String profileAvatar = '$_base/profile_avatar.png';
-
   // Foto produk contoh.
   static const String productPrinterThermal = '$_base/product_printer_thermal.png';
   static const String productScannerBarcode = '$_base/product_scanner_barcode.png';

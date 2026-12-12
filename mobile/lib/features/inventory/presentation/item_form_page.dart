@@ -336,6 +336,8 @@ class _ItemFormPageState extends State<ItemFormPage> {
   Future<PhotoSource?> _choosePhotoSource() {
     return showModalBottomSheet<PhotoSource>(
       context: context,
+      // Setinggi isi (bukan maks. 9/16 layar) dan bisa naik di atas keyboard.
+      isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: false,
       constraints: const BoxConstraints(maxWidth: ResponsiveContent.formMaxWidth),
@@ -786,35 +788,44 @@ class _PhotoSourceSheet extends StatelessWidget {
       onPressed: () => Navigator.of(context).pop(source),
     );
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, AppSpacing.xl),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.md,
-        children: [
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: const BoxDecoration(color: AppColors.outlineVariant, borderRadius: AppRadius.fullAll),
+    return Padding(
+      // Naik mengikuti keyboard (kolom form mungkin masih fokus).
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, AppSpacing.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.md,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: const BoxDecoration(color: AppColors.outlineVariant, borderRadius: AppRadius.fullAll),
+              ),
             ),
-          ),
-          Text('Pilih Sumber Foto', style: AppTypography.titleMd),
-          Text(_PhotoSection.hint, style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant)),
-          GroupedListCard(
-            children: [
-              option(PhotoSource.gallery, Symbols.photo_library, 'Pilih dari Galeri', 'Gunakan foto yang sudah ada'),
-              option(PhotoSource.camera, Symbols.photo_camera, 'Ambil dengan Kamera', 'Potret barang secara langsung'),
-            ],
-          ),
-          AppButton(
-            label: 'Batal',
-            variant: AppButtonVariant.neutral,
-            onPressed: () => Navigator.of(context).pop(),
-            expand: true,
-          ),
-        ],
+            Text('Pilih Sumber Foto', style: AppTypography.titleMd),
+            Text(_PhotoSection.hint, style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant)),
+            GroupedListCard(
+              children: [
+                option(PhotoSource.gallery, Symbols.photo_library, 'Pilih dari Galeri', 'Gunakan foto yang sudah ada'),
+                option(
+                  PhotoSource.camera,
+                  Symbols.photo_camera,
+                  'Ambil dengan Kamera',
+                  'Potret barang secara langsung',
+                ),
+              ],
+            ),
+            AppButton(
+              label: 'Batal',
+              variant: AppButtonVariant.neutral,
+              onPressed: () => Navigator.of(context).pop(),
+              expand: true,
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -9,7 +9,14 @@ import 'package:flutter/foundation.dart';
 
 /// Pengguna yang masuk dengan akun server.
 class AuthUser {
-  const AuthUser({required this.id, required this.name, required this.email, this.role, this.isAdmin = false});
+  const AuthUser({
+    required this.id,
+    required this.name,
+    required this.email,
+    this.role,
+    this.isAdmin = false,
+    this.photoUrl,
+  });
 
   final String id;
   final String name;
@@ -21,6 +28,35 @@ class AuthUser {
   /// `true` bila peran server `admin` — membuka fitur khusus admin (mis.
   /// Kelola Kategori). Server tetap memeriksa peran di setiap permintaan.
   final bool isAdmin;
+
+  /// URL foto profil (`Image.network`); `null` bila belum ada foto.
+  final String? photoUrl;
+}
+
+/// Kata sandi lama yang dimasukkan saat ganti kata sandi salah. Sesi tetap
+/// berlaku (bukan [SessionExpiredException]).
+class WrongPasswordException implements Exception {
+  const WrongPasswordException([this.message = 'Kata sandi lama salah.']);
+  final String message;
+  @override
+  String toString() => message;
+}
+
+/// Profil akun milik pengguna yang sedang masuk (mode server).
+///
+/// Dipisah dari [AuthRepository] agar mode demo (tanpa akun) tidak wajib
+/// menyediakannya; UI memeriksa `auth is AccountRepository`. Setiap perubahan
+/// memperbarui [AuthRepository.currentUser].
+abstract interface class AccountRepository implements AuthRepository {
+  /// Melempar [WrongPasswordException] bila [currentPassword] salah. Sesi lain
+  /// pengguna ini di-logout oleh server; sesi saat ini tetap berlaku.
+  Future<void> changePassword({required String currentPassword, required String newPassword});
+
+  /// Mengganti foto profil (PNG/JPEG ≤ 5 MB, sudah divalidasi).
+  Future<AuthUser> updatePhoto(Uint8List bytes);
+
+  /// Menghapus foto profil. Idempoten.
+  Future<AuthUser> removePhoto();
 }
 
 abstract interface class AuthRepository {

@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
-import '../../../core/constants/app_images.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../auth/domain/auth_repository.dart';
 import '../domain/dashboard_summary.dart';
 import 'dashboard_labels.dart';
 import 'widgets/activity_tile.dart';
@@ -21,10 +21,16 @@ import 'widgets/stock_bar_chart.dart';
 /// otomatis saat data berubah. Bila `summary.isDemo`, halaman menampilkan
 /// penanda "Mode demo". Pintasan yang halamannya belum dibuat hanya memberi
 /// pemberitahuan. Bottom navigation disediakan oleh `MainShell`.
+///
+/// Avatar header memakai foto profil pengguna dari [auth] (`photoUrl`), atau
+/// ikon akun bila belum ada foto / mode demo; ikut berubah saat profil diubah.
 class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key, required this.repository, this.clock = DateTime.now});
+  const DashboardPage({super.key, required this.repository, this.clock = DateTime.now, this.auth});
 
   final DashboardRepository repository;
+
+  /// Sumber foto profil; `null` → ikon akun.
+  final AuthRepository? auth;
 
   /// Waktu "sekarang" untuk sapaan dan label waktu — dapat diganti di pengujian.
   final DateTime Function() clock;
@@ -65,7 +71,7 @@ class _DashboardPageState extends State<DashboardPage> {
           if (snapshot.hasError) return _ErrorView(onRetry: _reload);
           final summary = snapshot.data;
           if (summary == null) return const Center(child: CircularProgressIndicator());
-          return _DashboardContent(summary: summary, now: widget.clock());
+          return _DashboardContent(summary: summary, now: widget.clock(), auth: widget.auth);
         },
       ),
     );
@@ -73,10 +79,11 @@ class _DashboardPageState extends State<DashboardPage> {
 }
 
 class _DashboardContent extends StatelessWidget {
-  const _DashboardContent({required this.summary, required this.now});
+  const _DashboardContent({required this.summary, required this.now, required this.auth});
 
   final DashboardSummary summary;
   final DateTime now;
+  final AuthRepository? auth;
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +102,7 @@ class _DashboardContent extends StatelessWidget {
         children: [
           SafeArea(
             bottom: false,
-            child: _Header(summary: summary, now: now),
+            child: _Header(summary: summary, now: now, auth: auth),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageMargin),
@@ -125,10 +132,11 @@ class _DashboardContent extends StatelessWidget {
 
 /// Foto profil 44px + sapaan + nama, tombol notifikasi di kanan.
 class _Header extends StatelessWidget {
-  const _Header({required this.summary, required this.now});
+  const _Header({required this.summary, required this.now, required this.auth});
 
   final DashboardSummary summary;
   final DateTime now;
+  final AuthRepository? auth;
 
   @override
   Widget build(BuildContext context) {
@@ -145,9 +153,7 @@ class _Header extends StatelessWidget {
               border: Border.all(color: AppColors.surface, width: 2),
               boxShadow: AppShadows.sm,
             ),
-            child: ClipOval(
-              child: Image.asset(AppImages.profileAvatar, fit: BoxFit.cover, semanticLabel: 'Foto profil'),
-            ),
+            child: _HeaderAvatar(auth: auth),
           ),
           Expanded(
             child: Column(
@@ -346,5 +352,32 @@ class _ErrorView extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Foto profil pengguna di header (40px di dalam bingkai putih 2px).
+///
+/// Mode server: dibangun ulang setiap sesi/profil berubah (mis. foto diganti
+/// di Pengaturan) tanpa menunggu ringkasan Beranda dimuat ulang.
+class _HeaderAvatar extends StatelessWidget {
+  const _HeaderAvatar({required this.auth});
+
+  final AuthRepository? auth;
+
+  static const double size = 40;
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = this.auth;
+    Widget avatar() => UserAvatar(
+      photoUrl: auth?.currentUser?.photoUrl,
+      size: size,
+      photoKey: const Key('dashboard-avatar-photo'),
+      fallbackKey: const Key('dashboard-avatar-fallback'),
+    );
+    if (auth is SessionAuthRepository) {
+      return ListenableBuilder(listenable: auth.changes, builder: (context, _) => avatar());
+    }
+    return avatar();
   }
 }

@@ -25,6 +25,9 @@ const ErrorCodes = Object.freeze({
   AUTH_TOKEN_INVALID: 'AUTH_TOKEN_INVALID', // 401 — access token rusak/tanda tangan salah/user hilang
   AUTH_TOKEN_EXPIRED: 'AUTH_TOKEN_EXPIRED', // 401 — access token kedaluwarsa → panggil /auth/refresh
   AUTH_REFRESH_TOKEN_INVALID: 'AUTH_REFRESH_TOKEN_INVALID', // 401 — refresh token tidak ada/kedaluwarsa/di-revoke → login ulang
+  // 401 — (WrongPasswordException) kata sandi lama salah saat ganti kata sandi.
+  // BUKAN sesi berakhir: klien tidak boleh menghapus token karena kode ini.
+  AUTH_WRONG_PASSWORD: 'AUTH_WRONG_PASSWORD',
 
   // Produk & stok (padanan exception Dart di kurung)
   PRODUCT_NOT_FOUND: 'PRODUCT_NOT_FOUND', // 404 — (InventoryItemNotFoundException) error.id

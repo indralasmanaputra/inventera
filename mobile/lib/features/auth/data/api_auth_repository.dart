@@ -11,7 +11,7 @@ import '../domain/auth_repository.dart';
 /// Token disimpan oleh [ApiClient]; repository ini hanya memegang profil
 /// pengguna dan memberi tahu pendengar (router) saat sesi berubah, termasuk
 /// saat [ApiClient] mengakhiri sesi karena refresh gagal.
-class ApiAuthRepository extends ChangeNotifier implements SessionAuthRepository {
+class ApiAuthRepository extends ChangeNotifier implements SessionAuthRepository, AccountRepository {
   ApiAuthRepository({required this.client}) {
     client.onSessionExpired = _onSessionExpired;
   }
@@ -99,7 +99,49 @@ class ApiAuthRepository extends ChangeNotifier implements SessionAuthRepository 
     _setUser(null);
   }
 
-  /// JSON AuthUser `{ id, name, email, role }` dari server.
+  // ---------------------------------------------------------------- Profil
+
+  /// `PUT /auth/password`. Refresh token sesi ini dikirim agar server hanya
+  /// me-logout sesi LAIN. Kata sandi lama salah → [WrongPasswordException]
+  /// (token tetap; lihat [ApiClient]).
+  @override
+  Future<void> changePassword({required String currentPassword, required String newPassword}) async {
+    final tokens = await client.loadTokens();
+    await client.put(
+      '/auth/password',
+      body: {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+        'refreshToken': ?tokens?.refreshToken,
+      },
+    );
+  }
+
+  /// `PUT /auth/me/photo` (multipart, field `photo`) → profil dengan photoUrl baru.
+  @override
+  Future<AuthUser> updatePhoto(Uint8List bytes) async {
+    final isPng = bytes.length >= 4 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47;
+    final json = await client.sendMultipart(
+      'PUT',
+      '/auth/me/photo',
+      field: 'photo',
+      bytes: bytes,
+      filename: isPng ? 'photo.png' : 'photo.jpg',
+    );
+    return _applyUser(json);
+  }
+
+  /// `DELETE /auth/me/photo` → profil dengan photoUrl `null`.
+  @override
+  Future<AuthUser> removePhoto() async => _applyUser(await client.delete('/auth/me/photo'));
+
+  AuthUser _applyUser(Object? json) {
+    final user = parseUser(_asMap(json)['user']);
+    _setUser(user);
+    return user;
+  }
+
+  /// JSON AuthUser `{ id, name, email, role, photoUrl }` dari server.
   static AuthUser parseUser(Object? json) {
     final map = _asMap(json);
     final id = map['id'];
@@ -113,6 +155,7 @@ class ApiAuthRepository extends ChangeNotifier implements SessionAuthRepository 
       email: email,
       role: role is String ? (roleLabels[role] ?? role) : null,
       isAdmin: role == 'admin',
+      photoUrl: map['photoUrl'] is String && (map['photoUrl'] as String).isNotEmpty ? map['photoUrl'] as String : null,
     );
   }
 

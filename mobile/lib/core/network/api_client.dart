@@ -16,7 +16,9 @@ import 'token_storage.dart';
 /// - 401 `AUTH_TOKEN_EXPIRED` → `/auth/refresh` SEKALI (dibagi bila beberapa
 ///   permintaan kedaluwarsa bersamaan), lalu permintaan diulang.
 /// - Refresh gagal atau 401 lain → token dihapus, [onSessionExpired]
-///   dipanggil, dan [SessionExpiredException] dilempar.
+///   dipanggil, dan [SessionExpiredException] dilempar. Pengecualian:
+///   401 `AUTH_WRONG_PASSWORD` (kata sandi lama salah) bukan sesi berakhir —
+///   token tetap, dilempar sebagai `WrongPasswordException`.
 /// - Galat server dipetakan oleh [mapApiError]; galat jaringan menjadi
 ///   [NetworkException].
 class ApiClient {
@@ -150,6 +152,7 @@ class ApiClient {
     }
     if (response.statusCode == 401) {
       final error = mapApiError(401, _tryJson(response));
+      if (_errorCode(response) == ApiErrorCodes.wrongPassword) throw error;
       final message = error is ApiException ? error.message : const SessionExpiredException().message;
       final code = error is ApiException ? error.code : ApiErrorCodes.tokenInvalid;
       throw await _expire(SessionExpiredException(code: code, message: message));

@@ -6,14 +6,18 @@
  * Field identik dengan model Dart `AuthUser { id, name, email, role }`:
  * - id   : STRING (Dart `String id`; menghindari batas presisi angka JS).
  * - role : nilai mesin 'admin' | 'staff' (label tampilan diatur Flutter).
- * password_hash & is_active TIDAK PERNAH ikut dikirim.
+ * - photoUrl : URL absolut foto profil untuk Image.network, atau null.
+ * password_hash, is_active & photo_path TIDAK PERNAH ikut dikirim.
  */
+const { publicPhotoUrl } = require('../services/photoStorage.service');
+
 function toAuthUser(row) {
   return {
     id: String(row.id),
     name: row.name,
     email: row.email,
     role: row.role,
+    photoUrl: publicPhotoUrl(row.photo_path),
   };
 }
 

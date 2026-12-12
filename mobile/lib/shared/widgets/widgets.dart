@@ -23,3 +23,4 @@ export 'quantity_stepper.dart';
 export 'responsive_content.dart';
 export 'section_header.dart';
 export 'skeleton.dart';
+export 'user_avatar.dart';

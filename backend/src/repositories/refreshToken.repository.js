@@ -55,4 +55,19 @@ async function revokeByHash(db, tokenHash) {
   return result.affectedRows > 0;
 }
 
-module.exports = { insert, findByHashForUpdate, revokeById, revokeByHash };
+/**
+ * Me-revoke semua token aktif milik [userId] kecuali [exceptHash] (sesi yang
+ * sedang dipakai). [exceptHash] `null` → semua token di-revoke.
+ *
+ * @returns {Promise<number>} jumlah token yang di-revoke
+ */
+async function revokeAllForUserExcept(db, userId, exceptHash) {
+  const [result] = await db.execute(
+    `UPDATE refresh_tokens SET revoked_at = CURRENT_TIMESTAMP(3)
+      WHERE user_id = ? AND revoked_at IS NULL AND (? IS NULL OR token_hash <> ?)`,
+    [userId, exceptHash, exceptHash],
+  );
+  return result.affectedRows;
+}
+
+module.exports = { insert, findByHashForUpdate, revokeById, revokeByHash, revokeAllForUserExcept };

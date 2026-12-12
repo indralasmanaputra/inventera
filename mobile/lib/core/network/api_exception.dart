@@ -6,6 +6,7 @@
 /// `message` sudah berbahasa Indonesia dan aman ditampilkan.
 library;
 
+import '../../features/auth/domain/auth_repository.dart';
 import '../../features/category/domain/category.dart';
 import '../../features/inventory/domain/inventory_item.dart';
 import '../../features/sales/domain/sales_repository.dart';
@@ -20,6 +21,9 @@ abstract final class ApiErrorCodes {
   static const String tokenInvalid = 'AUTH_TOKEN_INVALID';
   static const String tokenExpired = 'AUTH_TOKEN_EXPIRED';
   static const String refreshTokenInvalid = 'AUTH_REFRESH_TOKEN_INVALID';
+
+  /// 401 yang BUKAN sesi berakhir: kata sandi lama salah saat ganti kata sandi.
+  static const String wrongPassword = 'AUTH_WRONG_PASSWORD';
 
   static const String productNotFound = 'PRODUCT_NOT_FOUND';
   static const String skuDuplicate = 'SKU_DUPLICATE';
@@ -113,6 +117,8 @@ Exception mapApiError(int statusCode, Object? body) {
   int integer(String key) => error[key] is num ? (error[key] as num).toInt() : 0;
 
   switch (code) {
+    case ApiErrorCodes.wrongPassword:
+      return WrongPasswordException(message);
     case ApiErrorCodes.skuDuplicate:
       return DuplicateSkuException(str('sku'));
     case ApiErrorCodes.barcodeDuplicate:

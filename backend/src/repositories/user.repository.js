@@ -3,9 +3,11 @@
 /**
  * Query tabel `users`. Setiap fungsi menerima [db]: pool atau koneksi
  * transaksi, sehingga bisa dipakai di dalam maupun di luar transaksi.
+ *
+ * Kolom photo_path ditambahkan oleh database/migrations/002_add_user_photo.sql.
  */
 
-const COLUMNS = 'id, name, email, password_hash, role, is_active';
+const COLUMNS = 'id, name, email, password_hash, role, is_active, photo_path';
 
 /** Email harus sudah dinormalisasi (trim + lowercase). */
 async function findByEmail(db, email) {
@@ -15,6 +17,12 @@ async function findByEmail(db, email) {
 
 async function findById(db, id) {
   const [rows] = await db.execute(`SELECT ${COLUMNS} FROM users WHERE id = ? LIMIT 1`, [id]);
+  return rows[0] ?? null;
+}
+
+/** Seperti [findById], tetapi mengunci baris (SELECT … FOR UPDATE) sampai transaksi selesai. */
+async function lockById(db, id) {
+  const [rows] = await db.execute(`SELECT ${COLUMNS} FROM users WHERE id = ? LIMIT 1 FOR UPDATE`, [id]);
   return rows[0] ?? null;
 }
 
@@ -29,4 +37,14 @@ async function touchLastLogin(db, id) {
   );
 }
 
-module.exports = { findByEmail, findById, touchLastLogin };
+/** [passwordHash]: hash bcrypt yang sudah dibuat. */
+async function updatePassword(db, id, passwordHash) {
+  await db.execute('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, id]);
+}
+
+/** [photoPath]: path relatif dari photoStorage, atau `null` untuk menghapus. */
+async function setPhotoPath(db, id, photoPath) {
+  await db.execute('UPDATE users SET photo_path = ? WHERE id = ?', [photoPath, id]);
+}
+
+module.exports = { findByEmail, findById, lockById, touchLastLogin, updatePassword, setPhotoPath };

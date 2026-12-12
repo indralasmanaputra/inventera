@@ -14,6 +14,8 @@ const EMAIL_MAX = 254;
 // Batas atas untuk mencegah body raksasa membebani bcrypt; bukan aturan kata sandi.
 const PASSWORD_MAX = 1024;
 const REFRESH_TOKEN_MAX = 512;
+// Sama dengan LoginValidator.minPasswordLength di Flutter.
+const PASSWORD_MIN = 8;
 
 function asObject(body) {
   return body !== null && typeof body === 'object' && !Array.isArray(body) ? body : {};
@@ -68,4 +70,45 @@ function validateRefreshToken(rawBody) {
   return token.trim();
 }
 
-module.exports = { validateLogin, validateRefreshToken };
+/**
+ * Body PUT /auth/password: `{ currentPassword, newPassword, refreshToken? }`.
+ * Kata sandi TIDAK di-trim. [refreshToken] opsional: sesi yang dipertahankan
+ * (sesi lain di-logout); tanpa itu semua sesi di-logout.
+ *
+ * @returns {{ currentPassword: string, newPassword: string, refreshToken: string|null }}
+ */
+function validateChangePassword(rawBody) {
+  const body = asObject(rawBody);
+  const details = [];
+
+  const { currentPassword, newPassword } = body;
+  if (typeof currentPassword !== 'string' || currentPassword.trim() === '') {
+    details.push({ field: 'currentPassword', message: 'Kata sandi lama wajib diisi.' });
+  } else if (currentPassword.length > PASSWORD_MAX) {
+    details.push({ field: 'currentPassword', message: `Kata sandi maksimal ${PASSWORD_MAX} karakter.` });
+  }
+
+  if (typeof newPassword !== 'string' || newPassword.trim() === '') {
+    details.push({ field: 'newPassword', message: 'Kata sandi baru wajib diisi.' });
+  } else if (newPassword.length < PASSWORD_MIN) {
+    details.push({ field: 'newPassword', message: `Kata sandi baru minimal ${PASSWORD_MIN} karakter.` });
+  } else if (newPassword.length > PASSWORD_MAX) {
+    details.push({ field: 'newPassword', message: `Kata sandi maksimal ${PASSWORD_MAX} karakter.` });
+  } else if (newPassword === currentPassword) {
+    details.push({ field: 'newPassword', message: 'Kata sandi baru harus berbeda dari kata sandi lama.' });
+  }
+
+  let refreshToken = null;
+  if (body.refreshToken !== undefined && body.refreshToken !== null) {
+    if (typeof body.refreshToken !== 'string' || body.refreshToken.length > REFRESH_TOKEN_MAX) {
+      details.push({ field: 'refreshToken', message: 'Refresh token tidak valid.' });
+    } else if (body.refreshToken.trim() !== '') {
+      refreshToken = body.refreshToken.trim();
+    }
+  }
+
+  if (details.length > 0) fail(details);
+  return { currentPassword, newPassword, refreshToken };
+}
+
+module.exports = { validateLogin, validateRefreshToken, validateChangePassword, PASSWORD_MIN };

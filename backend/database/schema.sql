@@ -48,6 +48,7 @@ CREATE TABLE users (
   password_hash  VARCHAR(255)     NOT NULL COMMENT 'bcrypt ($2b$, cost 12)',
   role           ENUM('admin','staff') NOT NULL DEFAULT 'staff',
   is_active      TINYINT(1)       NOT NULL DEFAULT 1,
+  photo_path     VARCHAR(255)     NULL DEFAULT NULL COMMENT 'Path relatif file foto profil; BUKAN BLOB (migrasi 002)',
   last_login_at  TIMESTAMP(3)     NULL DEFAULT NULL,
   created_at     TIMESTAMP(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at     TIMESTAMP(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
