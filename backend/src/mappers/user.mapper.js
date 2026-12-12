@@ -21,4 +21,20 @@ function toAuthUser(row) {
   };
 }
 
-module.exports = { toAuthUser };
+/**
+ * Baris `users` → JSON ManagedUser (Kelola Pengguna, khusus admin):
+ *   { id, name, email, role, isActive, photoUrl }
+ * password_hash & photo_path tetap TIDAK PERNAH dikirim.
+ */
+function toManagedUser(row) {
+  return {
+    id: String(row.id),
+    name: row.name,
+    email: row.email,
+    role: row.role,
+    isActive: Boolean(row.is_active),
+    photoUrl: publicPhotoUrl(row.photo_path),
+  };
+}
+
+module.exports = { toAuthUser, toManagedUser };

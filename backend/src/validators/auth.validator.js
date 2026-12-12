@@ -111,4 +111,13 @@ function validateChangePassword(rawBody) {
   return { currentPassword, newPassword, refreshToken };
 }
 
-module.exports = { validateLogin, validateRefreshToken, validateChangePassword, PASSWORD_MIN };
+module.exports = {
+  validateLogin,
+  validateRefreshToken,
+  validateChangePassword,
+  PASSWORD_MIN,
+  // Dipakai ulang validator kelola pengguna (user.validator.js).
+  PASSWORD_MAX,
+  EMAIL_PATTERN,
+  EMAIL_MAX,
+};

@@ -11,6 +11,7 @@ import 'features/auth/data/api_auth_repository.dart';
 import 'features/auth/data/demo_auth_repository.dart';
 import 'features/auth/domain/auth_repository.dart';
 import 'features/category/data/api_category_repository.dart';
+import 'features/user/data/api_user_repository.dart';
 import 'features/inventory/data/api_inventory_repository.dart';
 import 'features/inventory/data/image_picker_product_photo_picker.dart';
 import 'features/sales/data/api_sales_repository.dart';
@@ -47,12 +48,16 @@ class _InventeraAppState extends State<InventeraApp> {
       ? null
       : ApiCategoryRepository(client: _api, onChanged: _inventory!.markChanged);
 
+  // Kelola Pengguna (admin).
+  late final ApiUserRepository? _users = _api == null ? null : ApiUserRepository(client: _api);
+
   late final GoRouter _router = createAppRouter(
     authRepository: _auth,
     // `null` (mode demo) → repository memori bawaan router.
     inventoryRepository: _inventory,
     salesRepository: _sales,
     categoryRepository: _categories,
+    userRepository: _users,
     photoPicker: ImagePickerProductPhotoPicker(),
   );
 
@@ -63,6 +68,7 @@ class _InventeraAppState extends State<InventeraApp> {
     if (auth is ApiAuthRepository) auth.dispose();
     _sales?.dispose();
     _categories?.dispose();
+    _users?.dispose();
     _inventory?.dispose();
     _api?.close();
     super.dispose();

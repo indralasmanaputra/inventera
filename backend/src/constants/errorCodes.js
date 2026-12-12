@@ -41,6 +41,12 @@ const ErrorCodes = Object.freeze({
   CATEGORY_DUPLICATE: 'CATEGORY_DUPLICATE', // 409 — (DuplicateCategoryException) error.name; nama sama tanpa beda huruf besar/kecil
   CATEGORY_IN_USE: 'CATEGORY_IN_USE', // 409 — (CategoryInUseException) error.productCount (aktif), error.deletedProductCount
 
+  // Pengguna (padanan exception Dart di kurung) — kelola pengguna khusus admin
+  USER_NOT_FOUND: 'USER_NOT_FOUND', // 404 — (UserNotFoundException) error.id
+  EMAIL_DUPLICATE: 'EMAIL_DUPLICATE', // 409 — (DuplicateEmailException) error.email; tanpa membedakan huruf besar/kecil
+  // 409 — (SelfLockoutException) admin menonaktifkan/menurunkan role akunnya sendiri; error.field = 'isActive' | 'role'
+  USER_SELF_LOCKOUT: 'USER_SELF_LOCKOUT',
+
   // Penjualan (padanan exception Dart di kurung)
   EMPTY_CART: 'EMPTY_CART', // 422 — (EmptyCartException)
   SALE_ITEM_NOT_FOUND: 'SALE_ITEM_NOT_FOUND', // 409 — (SaleItemNotFoundException) error.itemId, error.itemName

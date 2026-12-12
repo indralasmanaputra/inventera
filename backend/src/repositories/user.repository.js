@@ -47,4 +47,44 @@ async function setPhotoPath(db, id, photoPath) {
   await db.execute('UPDATE users SET photo_path = ? WHERE id = ?', [photoPath, id]);
 }
 
-module.exports = { findByEmail, findById, lockById, touchLastLogin, updatePassword, setPhotoPath };
+/** Semua pengguna (Kelola Pengguna): yang aktif dulu, lalu urut nama. */
+async function listAll(db) {
+  const [rows] = await db.execute(`SELECT ${COLUMNS} FROM users ORDER BY is_active DESC, name ASC, id ASC`);
+  return rows;
+}
+
+/**
+ * [email] harus sudah dinormalisasi; [passwordHash] hash bcrypt.
+ * @returns {Promise<number>} id pengguna baru
+ */
+async function insert(db, { name, email, passwordHash, role }) {
+  const [result] = await db.execute('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)', [
+    name,
+    email,
+    passwordHash,
+    role,
+  ]);
+  return result.insertId;
+}
+
+/** Mengubah nama, role, dan status aktif sekaligus (nilai akhir, bukan selisih). */
+async function updateAccount(db, id, { name, role, isActive }) {
+  await db.execute('UPDATE users SET name = ?, role = ?, is_active = ? WHERE id = ?', [
+    name,
+    role,
+    isActive ? 1 : 0,
+    id,
+  ]);
+}
+
+module.exports = {
+  findByEmail,
+  findById,
+  lockById,
+  touchLastLogin,
+  updatePassword,
+  setPhotoPath,
+  listAll,
+  insert,
+  updateAccount,
+};

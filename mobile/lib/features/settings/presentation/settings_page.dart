@@ -25,8 +25,8 @@ import 'widgets/profile_photo_sheet.dart';
 ///   dengan foto produk) atau hapus foto; Ganti Kata Sandi lewat sheet.
 ///   Galat foto tampil di bawah kartu akun dengan tombol "Coba Lagi".
 /// - Informasi aplikasi (nama, versi sesuai pubspec).
-/// - Data Master → Kelola Kategori, hanya untuk admin dan hanya bila
-///   [onOpenCategories] diberikan (mode server).
+/// - Data Master → Kelola Kategori & Kelola Pengguna, hanya untuk admin dan
+///   hanya bila [onOpenCategories] / [onOpenUsers] diberikan (mode server).
 /// - Keluar dengan konfirmasi → [AuthRepository.signOut] → [onSignedOut].
 ///   Data inventaris tidak dihapus.
 ///
@@ -37,6 +37,7 @@ class SettingsPage extends StatefulWidget {
     required this.auth,
     required this.onSignedOut,
     this.onOpenCategories,
+    this.onOpenUsers,
     this.photoPicker = const UnavailableProductPhotoPicker(),
   });
 
@@ -47,6 +48,9 @@ class SettingsPage extends StatefulWidget {
 
   /// Membuka Kelola Kategori; `null` → menu tidak ditampilkan (mis. mode demo).
   final VoidCallback? onOpenCategories;
+
+  /// Membuka Kelola Pengguna; `null` → menu tidak ditampilkan (mis. mode demo).
+  final VoidCallback? onOpenUsers;
 
   /// Dipanggil setelah sesi diakhiri, mis. untuk membuka halaman Masuk.
   final VoidCallback onSignedOut;
@@ -223,9 +227,11 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     // Shell memakai `extendBody`, jadi padding bawah MediaQuery sudah mencakup tinggi bottom nav.
     final bottom = MediaQuery.paddingOf(context).bottom + AppSpacing.xl;
-    final openCategories = widget.onOpenCategories;
     // Menu khusus admin; server tetap menolak staf (403) bila dipanggil langsung.
-    final showDataMaster = openCategories != null && (widget.auth.currentUser?.isAdmin ?? false);
+    final isAdmin = widget.auth.currentUser?.isAdmin ?? false;
+    final openCategories = isAdmin ? widget.onOpenCategories : null;
+    final openUsers = isAdmin ? widget.onOpenUsers : null;
+    final showDataMaster = openCategories != null || openUsers != null;
     final account = _account;
     return Scaffold(
       body: LayoutBuilder(
@@ -299,14 +305,24 @@ class _SettingsPageState extends State<SettingsPage> {
                         title: 'Data Master',
                         child: GroupedListCard(
                           children: [
-                            AppListTile(
-                              key: const Key('settings-categories'),
-                              title: 'Kelola Kategori',
-                              subtitle: 'Tambah, ubah, dan hapus kategori barang',
-                              leading: const IconTile.medium(icon: Symbols.category),
-                              showChevron: true,
-                              onPressed: openCategories,
-                            ),
+                            if (openCategories != null)
+                              AppListTile(
+                                key: const Key('settings-categories'),
+                                title: 'Kelola Kategori',
+                                subtitle: 'Tambah, ubah, dan hapus kategori barang',
+                                leading: const IconTile.medium(icon: Symbols.category),
+                                showChevron: true,
+                                onPressed: openCategories,
+                              ),
+                            if (openUsers != null)
+                              AppListTile(
+                                key: const Key('settings-users'),
+                                title: 'Kelola Pengguna',
+                                subtitle: 'Tambah staf, ubah role, nonaktifkan, reset kata sandi',
+                                leading: const IconTile.medium(icon: Symbols.group),
+                                showChevron: true,
+                                onPressed: openUsers,
+                              ),
                           ],
                         ),
                       ),

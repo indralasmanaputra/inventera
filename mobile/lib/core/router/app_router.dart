@@ -31,6 +31,8 @@ import '../../features/scan/data/mobile_scanner_camera.dart';
 import '../../features/scan/data/scan_camera.dart';
 import '../../features/scan/presentation/scan_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
+import '../../features/user/domain/managed_user.dart';
+import '../../features/user/presentation/user_page.dart';
 import '../../features/shell/presentation/main_shell.dart';
 import '../../features/splash/presentation/splash_page.dart';
 import 'app_routes.dart';
@@ -71,6 +73,9 @@ GoRouter createAppRouter({
   // Kelola Kategori (khusus admin). `null` (mode demo/pengujian bawaan) →
   // route /kategori tidak didaftarkan dan menunya tidak tampil di Pengaturan.
   CategoryRepository? categoryRepository,
+  // Kelola Pengguna (khusus admin). `null` (mode demo/pengujian bawaan) →
+  // route /pengguna tidak didaftarkan dan menunya tidak tampil di Pengaturan.
+  UserRepository? userRepository,
   AuthRepository authRepository = const DemoAuthRepository(),
   ScanCameraFactory scanCameraFactory = MobileScannerCamera.new,
   // Pemilih foto produk; implementasi nyata (galeri/kamera) dipasang di F4.
@@ -187,6 +192,15 @@ GoRouter createAppRouter({
           redirect: (context, state) => (authRepository.currentUser?.isAdmin ?? false) ? null : AppRoutes.settings,
           builder: (context, state) => CategoryPage(repository: categoryRepository),
         ),
+      // Kelola Pengguna layar penuh; selain admin diarahkan kembali ke Pengaturan.
+      if (userRepository != null)
+        GoRoute(
+          path: AppRoutes.users,
+          name: 'kelola-pengguna',
+          redirect: (context, state) => (authRepository.currentUser?.isAdmin ?? false) ? null : AppRoutes.settings,
+          builder: (context, state) =>
+              UserPage(repository: userRepository, currentUserId: authRepository.currentUser?.id),
+        ),
       // Riwayat Aktivitas layar penuh, dibuka dari "Lihat Semua" di Beranda.
       GoRoute(
         path: AppRoutes.activities,
@@ -252,6 +266,7 @@ GoRouter createAppRouter({
                   auth: authRepository,
                   onSignedOut: () => context.go(AppRoutes.login),
                   onOpenCategories: categoryRepository == null ? null : () => context.push(AppRoutes.categories),
+                  onOpenUsers: userRepository == null ? null : () => context.push(AppRoutes.users),
                   // Pemilih yang sama dengan foto produk (galeri/kamera).
                   photoPicker: photoPicker,
                 ),

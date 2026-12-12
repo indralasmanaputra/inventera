@@ -10,6 +10,7 @@ import '../../features/auth/domain/auth_repository.dart';
 import '../../features/category/domain/category.dart';
 import '../../features/inventory/domain/inventory_item.dart';
 import '../../features/sales/domain/sales_repository.dart';
+import '../../features/user/domain/managed_user.dart';
 
 /// Kode galat API yang dipakai langsung oleh aplikasi.
 abstract final class ApiErrorCodes {
@@ -37,6 +38,9 @@ abstract final class ApiErrorCodes {
   static const String categoryNotFound = 'CATEGORY_NOT_FOUND';
   static const String categoryDuplicate = 'CATEGORY_DUPLICATE';
   static const String categoryInUse = 'CATEGORY_IN_USE';
+  static const String userNotFound = 'USER_NOT_FOUND';
+  static const String emailDuplicate = 'EMAIL_DUPLICATE';
+  static const String userSelfLockout = 'USER_SELF_LOCKOUT';
 }
 
 /// Galat yang dikirim server (respons non-2xx).
@@ -152,6 +156,12 @@ Exception mapApiError(int statusCode, Object? body) {
         productCount: integer('productCount'),
         deletedProductCount: integer('deletedProductCount'),
       );
+    case ApiErrorCodes.userNotFound:
+      return UserNotFoundException(str('id'));
+    case ApiErrorCodes.emailDuplicate:
+      return DuplicateEmailException(str('email'));
+    case ApiErrorCodes.userSelfLockout:
+      return SelfLockoutException(message: error['message'] is String ? message : null, field: str('field'));
   }
 
   final rawDetails = error['details'];
