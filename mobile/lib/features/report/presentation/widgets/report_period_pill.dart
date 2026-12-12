@@ -6,9 +6,9 @@ import '../../../../shared/widgets/widgets.dart';
 
 /// Pil rentang periode (`px-12 py-8 rounded-full bg-surface border shadow-sm`).
 ///
-/// Tampilan sama dengan pil di header Laporan Stok (yang privat di
-/// `report_page.dart` dan sengaja tidak diubah). Informasi saja: tidak dapat
-/// diketuk; rentangnya mengikuti chip periode.
+/// Dipakai di header Laporan Stok dan Laporan Penjualan. Informasi saja:
+/// menampilkan rentang yang sedang dipilih (chip periode atau rentang custom
+/// dari chip "Custom"); pil ini sendiri tidak dapat diketuk.
 class ReportPeriodPill extends StatelessWidget {
   const ReportPeriodPill({super.key, required this.label});
 

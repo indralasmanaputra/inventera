@@ -41,6 +41,9 @@ class LoginPage extends StatefulWidget {
 enum _MessageKind { validation, backendUnavailable, signInFailed }
 
 class _LoginPageState extends State<LoginPage> {
+  static const String forgotPasswordMessage = 'Hubungi admin untuk reset kata sandi.';
+  static const String contactAdminMessage = 'Hubungi admin gudang Anda untuk dibuatkan akun.';
+
   static const String backendUnavailableMessage =
       'Autentikasi server belum tersedia. Anda belum dapat masuk sampai backend terhubung.';
 
@@ -219,8 +222,12 @@ class _LoginPageState extends State<LoginPage> {
                     runSpacing: AppSpacing.sm,
                     children: [
                       _RememberMe(value: _rememberMe, onChanged: (v) => setState(() => _rememberMe = v)),
-                      // Alur reset kata sandi butuh backend; belum diberi aksi.
-                      Text('Lupa kata sandi?', style: AppTypography.labelMd.copyWith(color: AppColors.primary)),
+                      // Belum ada alur reset mandiri: kata sandi direset oleh admin.
+                      _TextLink(
+                        key: const Key('login-forgot-password'),
+                        label: 'Lupa kata sandi?',
+                        onPressed: () => showAppMessage(context, forgotPasswordMessage),
+                      ),
                     ],
                   ),
                 ),
@@ -350,19 +357,42 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // "Hubungi Admin" belum diberi aksi (belum ada kanal kontak yang ditetapkan).
-    return Text.rich(
-      TextSpan(
-        style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant),
-        children: [
-          const TextSpan(text: 'Butuh akun tim gudang? '),
-          TextSpan(
-            text: 'Hubungi Admin',
-            style: AppTypography.labelMd.copyWith(color: AppColors.primary),
-          ),
-        ],
+    // Belum ada kanal kontak yang ditetapkan: tautan memberi petunjuk saja.
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('Butuh akun tim gudang?', style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant)),
+        _TextLink(
+          key: const Key('login-contact-admin'),
+          label: 'Hubungi Admin',
+          onPressed: () => showAppMessage(context, _LoginPageState.contactAdminMessage),
+        ),
+      ],
+    );
+  }
+}
+
+/// Tautan teks kecil (`label-md` primary) dengan area sentuh lebih lega —
+/// "Lupa kata sandi?" dan "Hubungi Admin".
+class _TextLink extends StatelessWidget {
+  const _TextLink({super.key, required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xs),
+          child: Text(label, style: AppTypography.labelMd.copyWith(color: AppColors.primary)),
+        ),
       ),
-      textAlign: TextAlign.center,
     );
   }
 }

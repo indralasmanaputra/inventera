@@ -11,6 +11,7 @@ import 'report_labels.dart';
 import 'widgets/inventory_value_card.dart';
 import 'widgets/low_stock_report_card.dart';
 import 'widgets/movement_total_card.dart';
+import 'widgets/report_period_pill.dart';
 import 'widgets/report_range_picker.dart';
 
 /// Laporan Stok — diterjemahkan dari `design-reference/laporan_inventera/code.html`.
@@ -158,7 +159,8 @@ class _ReportContent extends StatelessWidget {
               child: AppLargeHeader(
                 title: 'Laporan Stok',
                 subtitle: 'Ringkasan pergerakan & valuasi aset',
-                trailing: _PeriodRangePill(
+                trailing: ReportPeriodPill(
+                  key: const Key('report-period-range'),
                   label: ReportLabels.rangeOf(
                     period: summary.period,
                     start: summary.start,
@@ -244,43 +246,6 @@ class _MovementTotals extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Pil rentang periode (`px-12 py-8 rounded-full bg-surface border shadow-sm`).
-///
-/// Informasi saja: pemilih tanggal bebas belum tersedia, jadi pil ini tidak
-/// dapat diketuk dan rentangnya mengikuti chip periode.
-class _PeriodRangePill extends StatelessWidget {
-  const _PeriodRangePill({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Periode laporan $label',
-      child: ExcludeSemantics(
-        child: Container(
-          key: const Key('report-period-range'),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: AppRadius.fullAll,
-            border: Border.all(color: AppColors.outlineVariant),
-            boxShadow: AppShadows.sm,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: AppSpacing.xs,
-            children: [
-              const AppIcon(Symbols.calendar_today, size: AppIconSize.titleSm, color: AppColors.primary),
-              Text(label, style: AppTypography.labelSm.tabular.copyWith(color: AppColors.onSurface)),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -25,9 +25,13 @@ import 'widgets/stock_bar_chart.dart';
 /// Avatar header memakai foto profil pengguna dari [auth] (`photoUrl`), atau
 /// ikon akun bila belum ada foto / mode demo; ikut berubah saat profil diubah.
 class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key, required this.repository, this.clock = DateTime.now, this.auth});
+  const DashboardPage({super.key, required this.repository, this.clock = DateTime.now, this.auth, this.onOpenRestock});
 
   final DashboardRepository repository;
+
+  /// Lonceng di header: notifikasi belum ada, jadi lonceng membuka Inventaris
+  /// dengan filter "Perlu Restok". `null` → membuka Inventaris tanpa filter.
+  final VoidCallback? onOpenRestock;
 
   /// Sumber foto profil; `null` → ikon akun.
   final AuthRepository? auth;
@@ -71,7 +75,12 @@ class _DashboardPageState extends State<DashboardPage> {
           if (snapshot.hasError) return _ErrorView(onRetry: _reload);
           final summary = snapshot.data;
           if (summary == null) return const Center(child: CircularProgressIndicator());
-          return _DashboardContent(summary: summary, now: widget.clock(), auth: widget.auth);
+          return _DashboardContent(
+            summary: summary,
+            now: widget.clock(),
+            auth: widget.auth,
+            onOpenRestock: widget.onOpenRestock ?? () => context.go(AppRoutes.inventory),
+          );
         },
       ),
     );
@@ -79,11 +88,12 @@ class _DashboardPageState extends State<DashboardPage> {
 }
 
 class _DashboardContent extends StatelessWidget {
-  const _DashboardContent({required this.summary, required this.now, required this.auth});
+  const _DashboardContent({required this.summary, required this.now, required this.auth, required this.onOpenRestock});
 
   final DashboardSummary summary;
   final DateTime now;
   final AuthRepository? auth;
+  final VoidCallback onOpenRestock;
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +112,7 @@ class _DashboardContent extends StatelessWidget {
         children: [
           SafeArea(
             bottom: false,
-            child: _Header(summary: summary, now: now, auth: auth),
+            child: _Header(summary: summary, now: now, auth: auth, onOpenRestock: onOpenRestock),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageMargin),
@@ -130,13 +140,17 @@ class _DashboardContent extends StatelessWidget {
   }
 }
 
-/// Foto profil 44px + sapaan + nama, tombol notifikasi di kanan.
+/// Foto profil 44px + sapaan + nama, tombol lonceng di kanan.
+///
+/// Lonceng tanpa titik merah (belum ada notifikasi sungguhan); diketuk →
+/// Inventaris dengan filter "Perlu Restok".
 class _Header extends StatelessWidget {
-  const _Header({required this.summary, required this.now, required this.auth});
+  const _Header({required this.summary, required this.now, required this.auth, required this.onOpenRestock});
 
   final DashboardSummary summary;
   final DateTime now;
   final AuthRepository? auth;
+  final VoidCallback onOpenRestock;
 
   @override
   Widget build(BuildContext context) {
@@ -168,10 +182,10 @@ class _Header extends StatelessWidget {
             ),
           ),
           IconCircleButton(
+            key: const Key('dashboard-bell'),
             icon: Symbols.notifications,
-            semanticLabel: 'Notifikasi',
-            showBadge: summary.unreadNotificationCount > 0,
-            onPressed: () => showFeatureUnavailable(context, 'Notifikasi'),
+            semanticLabel: 'Lihat barang perlu restok',
+            onPressed: onOpenRestock,
           ),
         ],
       ),

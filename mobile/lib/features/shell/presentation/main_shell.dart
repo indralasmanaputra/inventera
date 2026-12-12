@@ -21,11 +21,8 @@ class MainShell extends StatelessWidget {
   static const List<MainTab> branchTabs = [MainTab.beranda, MainTab.inventaris, MainTab.laporan, MainTab.pengaturan];
 
   void _onTabSelected(BuildContext context, MainTab tab) {
+    // Setiap MainTab punya branch di router (lihat [branchTabs]).
     final index = branchTabs.indexOf(tab);
-    if (index < 0) {
-      showFeatureUnavailable(context, 'Menu ${tab.label}');
-      return;
-    }
     // Mengetuk tab yang sedang aktif mengembalikannya ke halaman awal branch.
     navigationShell.goBranch(index, initialLocation: index == navigationShell.currentIndex);
   }

@@ -4,9 +4,10 @@ import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/widgets.dart';
 import '../../../inventory/domain/inventory_item.dart';
+import '../../../inventory/presentation/widgets/item_photo.dart';
 
 /// Kartu "Laporan Stok Menipis": judul `title-md` + badge jumlah, lalu daftar
-/// barang (nama `title-sm`, "SKU • Min." `mono-sm`, badge stok) bergaris pemisah.
+/// barang (foto 40px, nama `title-sm`, "SKU • Min." `mono-sm`, badge stok) bergaris pemisah.
 /// Habis = badge danger, menipis = badge warning. Baris membuka Detail Barang.
 class LowStockReportCard extends StatelessWidget {
   const LowStockReportCard({super.key, required this.items, required this.onItemPressed, this.limit = 5});
@@ -47,6 +48,14 @@ class LowStockReportCard extends StatelessWidget {
                   AppListTile(
                     key: ValueKey('low-stock-${item.id}'),
                     padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                    leading: ItemPhoto(
+                      key: ValueKey('low-stock-photo-${item.id}'),
+                      path: item.imagePath,
+                      photoBytes: item.photoBytes,
+                      photoUrl: item.photoUrl,
+                      width: ItemPhotoSize.compact,
+                      height: ItemPhotoSize.compact,
+                    ),
                     title: item.name,
                     subtitle: '${item.sku} • Min. ${AppFormatters.quantity(item.minStock, item.unit)}',
                     subtitleMono: true,

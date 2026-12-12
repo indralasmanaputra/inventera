@@ -55,7 +55,7 @@ void main() {
     expect(find.text('Selamat Pagi,'), findsOneWidget);
     expect(find.text('Pengguna Demo'), findsOneWidget);
     expect(find.byType(IconCircleButton), findsOneWidget); // notifikasi
-    expect(find.byType(BadgeDot), findsOneWidget);
+    expect(find.byType(BadgeDot), findsNothing); // belum ada notifikasi sungguhan → tanpa titik merah
     expect(find.text('Aksi Cepat'), findsOneWidget);
     expect(find.text('Statistik Stok'), findsOneWidget);
     expect(find.text('Aktivitas Terbaru'), findsOneWidget);

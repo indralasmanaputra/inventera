@@ -11,6 +11,8 @@ import '../../features/dashboard/presentation/dashboard_page.dart';
 import '../../features/inventory/data/in_memory_inventory_repository.dart';
 import '../../features/inventory/data/product_photo_picker.dart';
 import '../../features/inventory/domain/inventory_item.dart';
+import '../../features/inventory/domain/inventory_filter.dart';
+import '../../features/inventory/presentation/inventory_filter_request.dart';
 import '../../features/inventory/presentation/inventory_page.dart';
 import '../../features/inventory/presentation/item_detail_page.dart';
 import '../../features/inventory/presentation/item_form_page.dart';
@@ -94,6 +96,9 @@ GoRouter createAppRouter({
   final catalog = inventoryRepo is InventoryCatalog ? inventoryRepo as InventoryCatalog : null;
   // Laporan Penjualan dihitung dari repository Penjualan yang sama (bukan instance kedua).
   final salesReportRepo = salesReportRepository ?? SalesHistoryReportRepository(sales: salesRepo, clock: clock);
+
+  // Lonceng Beranda → tab Inventaris dengan filter "Perlu Restok".
+  final inventoryFilterRequest = InventoryFilterRequest();
 
   final session = authRepository is SessionAuthRepository ? authRepository : null;
   // Galat sudah ditangani di restoreSession (hasil `null` = belum masuk).
@@ -196,8 +201,15 @@ GoRouter createAppRouter({
                 path: AppRoutes.dashboard,
                 name: 'beranda',
                 // Avatar header memakai foto profil pengguna yang masuk.
-                builder: (context, state) =>
-                    DashboardPage(repository: dashboardRepo, clock: clock, auth: authRepository),
+                builder: (context, state) => DashboardPage(
+                  repository: dashboardRepo,
+                  clock: clock,
+                  auth: authRepository,
+                  onOpenRestock: () {
+                    inventoryFilterRequest.request(StockFilter.needsRestock);
+                    context.go(AppRoutes.inventory);
+                  },
+                ),
               ),
             ],
           ),
@@ -206,7 +218,8 @@ GoRouter createAppRouter({
               GoRoute(
                 path: AppRoutes.inventory,
                 name: 'inventaris',
-                builder: (context, state) => InventoryPage(repository: inventoryRepo),
+                builder: (context, state) =>
+                    InventoryPage(repository: inventoryRepo, filterRequest: inventoryFilterRequest),
               ),
             ],
           ),

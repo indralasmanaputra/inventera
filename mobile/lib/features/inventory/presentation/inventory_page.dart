@@ -8,6 +8,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../domain/inventory_filter.dart';
 import '../domain/inventory_item.dart';
+import 'inventory_filter_request.dart';
 import 'widgets/inventory_filter_sheet.dart';
 import 'widgets/inventory_item_card.dart';
 
@@ -20,9 +21,12 @@ import 'widgets/inventory_item_card.dart';
 /// form Tambah. Daftar dimuat ulang otomatis saat repository berubah, dengan
 /// semua kriteria tetap dipertahankan.
 class InventoryPage extends StatefulWidget {
-  const InventoryPage({super.key, required this.repository});
+  const InventoryPage({super.key, required this.repository, this.filterRequest});
 
   final InventoryRepository repository;
+
+  /// Permintaan filter dari halaman lain (mis. lonceng Beranda → Perlu Restok).
+  final InventoryFilterRequest? filterRequest;
 
   @override
   State<InventoryPage> createState() => _InventoryPageState();
@@ -44,14 +48,36 @@ class _InventoryPageState extends State<InventoryPage> {
   void initState() {
     super.initState();
     widget.repository.changes.addListener(_reloadSilently);
+    widget.filterRequest?.addListener(_applyFilterRequest);
+    _applyFilterRequest();
     _load();
+  }
+
+  @override
+  void didUpdateWidget(InventoryPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.filterRequest != widget.filterRequest) {
+      oldWidget.filterRequest?.removeListener(_applyFilterRequest);
+      widget.filterRequest?.addListener(_applyFilterRequest);
+      _applyFilterRequest();
+    }
   }
 
   @override
   void dispose() {
     widget.repository.changes.removeListener(_reloadSilently);
+    widget.filterRequest?.removeListener(_applyFilterRequest);
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// Menerapkan permintaan filter tertunda: hanya status stok yang diminta,
+  /// kriteria lain dikosongkan agar semua barang berstatus itu tampil.
+  void _applyFilterRequest() {
+    final stock = widget.filterRequest?.take();
+    if (stock == null) return;
+    _searchController.clear();
+    setState(() => _filter = InventoryQuery(stock: stock));
   }
 
   /// Data berubah di halaman lain — muat ulang tanpa skeleton.

@@ -6,6 +6,21 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../shared/widgets/widgets.dart';
 
+/// Ukuran baku foto barang di daftar (persegi, px logis).
+///
+/// Foto besar (Detail Barang, pratinjau form) selebar layar dan tidak memakai
+/// konstanta ini.
+abstract final class ItemPhotoSize {
+  /// Kartu: kartu Inventaris, hasil pindai.
+  static const double card = 64;
+
+  /// Baris daftar: daftar barang Penjualan.
+  static const double list = 48;
+
+  /// Baris kecil di dalam kartu/sheet: keranjang, Stok Menipis.
+  static const double compact = 40;
+}
+
 /// Foto barang dengan placeholder bila belum ada foto.
 ///
 /// Prioritas sumber: [photoBytes] (foto unggahan, bila tidak kosong) →

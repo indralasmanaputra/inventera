@@ -43,7 +43,13 @@ class InventoryItemCard extends StatelessWidget {
       child: Row(
         spacing: AppSpacing.md,
         children: [
-          ItemPhoto(path: item.imagePath, photoBytes: item.photoBytes, photoUrl: item.photoUrl, width: 64, height: 64),
+          ItemPhoto(
+            path: item.imagePath,
+            photoBytes: item.photoBytes,
+            photoUrl: item.photoUrl,
+            width: ItemPhotoSize.card,
+            height: ItemPhotoSize.card,
+          ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

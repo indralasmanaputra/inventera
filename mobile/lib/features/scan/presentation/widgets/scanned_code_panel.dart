@@ -5,6 +5,7 @@ import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/widgets.dart';
 import '../../../inventory/domain/inventory_item.dart';
+import '../../../inventory/presentation/widgets/item_photo.dart';
 import '../../domain/scanned_code.dart';
 
 /// Mencari barang berdasarkan barcode/SKU; `null` bila tidak ada.
@@ -119,10 +120,31 @@ class _ScannedCodePanelState extends State<ScannedCodePanel> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.sm,
           children: [
-            Text(item.name, style: AppTypography.titleSm, maxLines: 2, overflow: TextOverflow.ellipsis),
-            Text(
-              '${item.sku} • Stok ${AppFormatters.quantity(item.stock, item.unit)}',
-              style: AppTypography.bodySm.tabular.copyWith(color: AppColors.onSurfaceVariant),
+            Row(
+              spacing: AppSpacing.md,
+              children: [
+                ItemPhoto(
+                  key: const Key('scan-match-photo'),
+                  path: item.imagePath,
+                  photoBytes: item.photoBytes,
+                  photoUrl: item.photoUrl,
+                  width: ItemPhotoSize.card,
+                  height: ItemPhotoSize.card,
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: AppSpacing.xs,
+                    children: [
+                      Text(item.name, style: AppTypography.titleSm, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      Text(
+                        '${item.sku} • Stok ${AppFormatters.quantity(item.stock, item.unit)}',
+                        style: AppTypography.bodySm.tabular.copyWith(color: AppColors.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
             if (widget.onOpenItem != null)
               AppButton(

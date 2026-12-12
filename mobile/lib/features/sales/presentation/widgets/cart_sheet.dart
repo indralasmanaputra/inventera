@@ -5,6 +5,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/widgets.dart';
+import '../../../inventory/presentation/widgets/item_photo.dart';
 import '../../domain/cart.dart';
 import '../../domain/sale.dart';
 import '../../domain/sales_repository.dart';
@@ -302,6 +303,14 @@ class _CartLineRow extends StatelessWidget {
           Row(
             spacing: AppSpacing.sm,
             children: [
+              ItemPhoto(
+                key: Key('cart-photo-${item.id}'),
+                path: item.imagePath,
+                photoBytes: item.photoBytes,
+                photoUrl: item.photoUrl,
+                width: ItemPhotoSize.compact,
+                height: ItemPhotoSize.compact,
+              ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
