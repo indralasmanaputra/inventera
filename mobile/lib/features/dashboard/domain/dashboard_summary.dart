@@ -6,6 +6,8 @@ library;
 
 import 'package:flutter/foundation.dart';
 
+import '../../inventory/domain/stock_movement.dart';
+
 /// Jenis aktivitas stok yang ditampilkan di "Aktivitas Terbaru".
 enum StockActivityType {
   /// Barang masuk gudang.
@@ -28,7 +30,25 @@ class StockActivity {
     required this.quantity,
     required this.unit,
     required this.time,
+    this.note,
+    this.stockAfter,
   });
+
+  /// Aktivitas untuk satu catatan pergerakan stok.
+  factory StockActivity.fromMovement(StockMovement m) => StockActivity(
+    itemName: m.itemName,
+    type: switch (m.type) {
+      StockMovementType.created => StockActivityType.newItem,
+      StockMovementType.inbound => StockActivityType.inbound,
+      StockMovementType.outbound => StockActivityType.outbound,
+      StockMovementType.removed => StockActivityType.removed,
+    },
+    quantity: m.quantity,
+    unit: m.unit,
+    time: m.time,
+    note: m.note,
+    stockAfter: m.stockAfter,
+  );
 
   final String itemName;
   final StockActivityType type;
@@ -37,6 +57,12 @@ class StockActivity {
   final int quantity;
   final String unit;
   final DateTime time;
+
+  /// Catatan pergerakan (mis. "Restok supplier"); `null` bila kosong.
+  final String? note;
+
+  /// Stok setelah aktivitas; `null` bila tidak diketahui.
+  final int? stockAfter;
 }
 
 /// Pergerakan stok satu hari untuk grafik "Statistik Stok".

@@ -27,6 +27,10 @@ abstract final class AppRoutes {
   /// Kelola Kategori — khusus admin, dibuka dari Pengaturan (layar penuh, tanpa bottom nav).
   static const String categories = '/kategori';
 
+  /// Riwayat Aktivitas — semua pergerakan stok, dibuka dari "Lihat Semua" di
+  /// Beranda (layar penuh, tanpa bottom nav).
+  static const String activities = '/aktivitas';
+
   /// Detail barang (tampil di atas shell, tanpa bottom nav).
   static String itemDetail(String id) => '/inventaris/$id';
 

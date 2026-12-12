@@ -324,7 +324,7 @@ class _RecentActivities extends StatelessWidget {
         SectionHeader(
           title: 'Aktivitas Terbaru',
           actionLabel: 'Lihat Semua',
-          onAction: () => showFeatureUnavailable(context, 'Riwayat aktivitas'),
+          onAction: () => context.push(AppRoutes.activities),
         ),
         if (activities.isEmpty)
           const EmptyState(

@@ -60,21 +60,7 @@ class InventoryDashboardRepository implements DashboardRepository {
       assetValue: items.fold(0, (sum, i) => sum + i.stock * i.purchasePrice),
       assetValueUpdatedAt: movements.isEmpty ? now : movements.first.time,
       weeklyMovements: [for (var d = 6; d >= 0; d--) _day(today.subtract(Duration(days: d)), movements)],
-      recentActivities: [
-        for (final m in movements.take(activityLimit))
-          StockActivity(
-            itemName: m.itemName,
-            type: switch (m.type) {
-              StockMovementType.created => StockActivityType.newItem,
-              StockMovementType.inbound => StockActivityType.inbound,
-              StockMovementType.outbound => StockActivityType.outbound,
-              StockMovementType.removed => StockActivityType.removed,
-            },
-            quantity: m.quantity,
-            unit: m.unit,
-            time: m.time,
-          ),
-      ],
+      recentActivities: [for (final m in movements.take(activityLimit)) StockActivity.fromMovement(m)],
     );
   }
 

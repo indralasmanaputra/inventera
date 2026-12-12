@@ -9,7 +9,7 @@ import 'demo_inventory_items.dart';
 /// Satu instance hidup selama aplikasi berjalan (dibuat oleh router) dan
 /// dipakai bersama oleh Inventaris dan Beranda. Tidak ada penyimpanan
 /// permanen, API, atau database; data hilang saat aplikasi ditutup.
-class InMemoryInventoryRepository extends ChangeNotifier implements InventoryRepository {
+class InMemoryInventoryRepository extends ChangeNotifier implements InventoryRepository, StockMovementFeed {
   InMemoryInventoryRepository({
     List<InventoryItem> seed = demoInventoryItems,
     List<StockMovement> Function(DateTime now)? movementSeed = buildDemoMovements,
@@ -42,6 +42,7 @@ class InMemoryInventoryRepository extends ChangeNotifier implements InventoryRep
     if (_items.any((i) => i.id != exceptId && i.sku.toLowerCase() == key)) throw DuplicateSkuException(sku);
   }
 
+  /// [item] = keadaan barang setelah pergerakan (penghapusan → stok akhir 0).
   void _record(InventoryItem item, StockMovementType type, int quantity, String? note) {
     _movements.add(
       StockMovement(
@@ -53,6 +54,7 @@ class InMemoryInventoryRepository extends ChangeNotifier implements InventoryRep
         quantity: quantity,
         time: _clock(),
         note: (note == null || note.trim().isEmpty) ? null : note.trim(),
+        stockAfter: type == StockMovementType.removed ? 0 : item.stock,
       ),
     );
   }
@@ -179,4 +181,20 @@ class InMemoryInventoryRepository extends ChangeNotifier implements InventoryRep
     });
     return List.unmodifiable(list);
   }
+
+  /// Cursor = posisi (offset) di riwayat terurut.
+  @override
+  Future<StockMovementPage> fetchMovementPage({String? cursor, int limit = 30}) async =>
+      pageOf(await fetchMovements(), cursor: cursor, limit: limit);
+}
+
+/// Memotong [all] (terbaru lebih dulu) menjadi satu halaman dengan cursor offset.
+/// Cursor tidak valid dianggap halaman pertama.
+StockMovementPage pageOf(List<StockMovement> all, {String? cursor, required int limit}) {
+  final start = (int.tryParse(cursor ?? '') ?? 0).clamp(0, all.length);
+  final end = (start + (limit < 1 ? 1 : limit)).clamp(0, all.length);
+  return StockMovementPage(
+    items: List.unmodifiable(all.sublist(start, end)),
+    nextCursor: end < all.length ? '$end' : null,
+  );
 }

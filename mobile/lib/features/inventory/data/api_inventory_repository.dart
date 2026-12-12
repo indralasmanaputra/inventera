@@ -14,7 +14,8 @@ import '../domain/stock_movement.dart';
 /// [InsufficientStockException], [StockConflictException],
 /// [InventoryItemNotFoundException]). Setiap penulisan yang berhasil memberi
 /// sinyal [changes] agar Inventaris, Detail, Beranda, dan Laporan memuat ulang.
-class ApiInventoryRepository extends ChangeNotifier implements InventoryRepository, InventoryCatalog {
+class ApiInventoryRepository extends ChangeNotifier
+    implements InventoryRepository, InventoryCatalog, StockMovementFeed {
   ApiInventoryRepository({required this.client});
 
   final ApiClient client;
@@ -95,6 +96,22 @@ class ApiInventoryRepository extends ChangeNotifier implements InventoryReposito
       if (cursor == null) break;
     }
     return List.unmodifiable(result);
+  }
+
+  /// Satu halaman `GET /stock-movements` (semua barang); [limit] dibatasi 1–[movementPageSize].
+  @override
+  Future<StockMovementPage> fetchMovementPage({String? cursor, int limit = 30}) async {
+    final json = _map(
+      await client.get(
+        '/stock-movements',
+        query: {'limit': '${limit.clamp(1, movementPageSize)}', 'cursor': cursor ?? ''},
+      ),
+    );
+    final next = json['nextCursor'];
+    return StockMovementPage(
+      items: List.unmodifiable(_list(json, 'items').map(parseMovement)),
+      nextCursor: next is String && next.isNotEmpty ? next : null,
+    );
   }
 
   // ------------------------------------------------------------------ Tulis
@@ -203,6 +220,7 @@ class ApiInventoryRepository extends ChangeNotifier implements InventoryReposito
       throw const InvalidResponseException();
     }
     final note = map['note'];
+    final stockAfter = map['stockAfter'];
     return StockMovement(
       id: map['id'].toString(),
       itemId: map['itemId'].toString(),
@@ -212,6 +230,7 @@ class ApiInventoryRepository extends ChangeNotifier implements InventoryReposito
       quantity: quantity.toInt(),
       time: time.toLocal(),
       note: note is String && note.isNotEmpty ? note : null,
+      stockAfter: stockAfter is num ? stockAfter.toInt() : null,
     );
   }
 

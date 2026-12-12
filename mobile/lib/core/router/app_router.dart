@@ -7,10 +7,12 @@ import '../../features/category/domain/category.dart';
 import '../../features/category/presentation/category_page.dart';
 import '../../features/dashboard/data/inventory_dashboard_repository.dart';
 import '../../features/dashboard/domain/dashboard_summary.dart';
+import '../../features/dashboard/presentation/activity_history_page.dart';
 import '../../features/dashboard/presentation/dashboard_page.dart';
 import '../../features/inventory/data/in_memory_inventory_repository.dart';
 import '../../features/inventory/data/product_photo_picker.dart';
 import '../../features/inventory/domain/inventory_item.dart';
+import '../../features/inventory/data/list_movement_feed.dart';
 import '../../features/inventory/domain/inventory_filter.dart';
 import '../../features/inventory/presentation/inventory_filter_request.dart';
 import '../../features/inventory/presentation/inventory_page.dart';
@@ -185,6 +187,12 @@ GoRouter createAppRouter({
           redirect: (context, state) => (authRepository.currentUser?.isAdmin ?? false) ? null : AppRoutes.settings,
           builder: (context, state) => CategoryPage(repository: categoryRepository),
         ),
+      // Riwayat Aktivitas layar penuh, dibuka dari "Lihat Semua" di Beranda.
+      GoRoute(
+        path: AppRoutes.activities,
+        name: 'riwayat-aktivitas',
+        builder: (context, state) => ActivityHistoryPage(feed: ListMovementFeed.of(inventoryRepo), clock: clock),
+      ),
       // Detail transaksi layar penuh, dibuka dari Riwayat Transaksi di Laporan.
       GoRoute(
         path: '/transaksi/:id',
