@@ -31,10 +31,9 @@ ON DUPLICATE KEY UPDATE name = new.name;
 --
 -- !!! GANTI SEGERA SETELAH LOGIN PERTAMA / SEBELUM DIPAKAI SUNGGUHAN !!!
 --   Email    : admin@inventera.local
---   Password : Inventera#2026   (sementara)
+--   Password : (default saat instalasi — ganti segera lewat aplikasi)
 --
--- password_hash = bcrypt cost 12 dari password di atas (prefix $2b$, kompatibel
--- dengan paket Node `bcrypt` & `bcryptjs`). Untuk mengganti, buat hash baru
+-- password_hash = bcrypt cost 12. Untuk mengganti, buat hash baru
 -- (mis. `await bcrypt.hash('passwordBaru', 12)`) lalu UPDATE kolom
 -- password_hash — jangan pernah menyimpan password mentah.
 -- ----------------------------------------------------------------------------
